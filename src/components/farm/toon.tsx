@@ -171,11 +171,24 @@ export function Instances({ geometry, material, matrices, colors, outline = INK.
 }
 
 /** Instance a whole Kit prop at many transforms: one instanced, vertex-coloured mesh. */
-export function KitInstances({ kit, matrices, outline = INK.normal, shadow = true }: { kit: Kit; matrices: THREE.Matrix4[]; outline?: number | false; shadow?: boolean }) {
+export function KitInstances({
+  kit,
+  matrices,
+  outline = INK.normal,
+  shadow = true,
+  material,
+}: {
+  kit: Kit;
+  matrices: THREE.Matrix4[];
+  outline?: number | false;
+  shadow?: boolean;
+  /** Optional own material (vertex-coloured), e.g. clouds that glow with the sky. */
+  material?: THREE.Material;
+}) {
   const { geometry, separate } = useMemo(() => kit.merged(SEPARATE), [kit]);
   return (
     <>
-      {geometry && <Instances geometry={geometry} material={toon("#ffffff", { vertexColors: true })} matrices={matrices} outline={outline} shadow={shadow} />}
+      {geometry && <Instances geometry={geometry} material={material ?? toon("#ffffff", { vertexColors: true })} matrices={matrices} outline={outline} shadow={shadow} />}
       {separate.map(({ color, geometry: g }) => (
         <Instances key={color} geometry={g} material={toon(color)} matrices={matrices} outline={outline} shadow={false} />
       ))}
