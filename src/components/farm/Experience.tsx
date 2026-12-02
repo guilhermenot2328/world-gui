@@ -6,13 +6,15 @@ import { Character } from "./Character";
 import { Ambient, Bursts, Dust } from "./Particles";
 import { LAST, SHOTS, STATIONS, WALK, journeyPosition, scrollProgress, smoothstep, type Shot } from "./journey";
 import { journey, prefersReducedMotion, reportProgress } from "./state";
+import { live } from "./live";
 import { LAKE, LANDMARKS, PLACES, RP, TRAIL_LENGTH, heightAt, spotTransform, trail, trailFrame } from "./planet";
 import { layout } from "./layout";
 import { daylightAt, updateGlow, windowGlow } from "./daylight";
 import { SkyBackdrop } from "./Sky";
 import { toon } from "./toon";
 import { C } from "./palette";
-import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
+import { Bloom, EffectComposer, FXAA, Vignette } from "@react-three/postprocessing";
+import { PerformanceMonitor } from "@react-three/drei";
 
 const STATION_U = STATIONS.map((id) => trail.stationU[id]);
 
@@ -38,9 +40,11 @@ function JourneyDriver() {
     if (Math.abs(journey.speed) < 0.03) journey.speed = 0;
     journey.idle = journey.speed === 0 ? journey.idle + dt : 0;
     journey.position = st.pos;
+    live.position = st.pos;
     journey.u = u;
     journey.macro = 1 - smoothstep(0.08, 0.92, st.pos);
     journey.live = true;
+    live.running = true;
 
     trailFrame(u, frame);
     journey.up.copy(frame.dir);
@@ -230,14 +234,25 @@ function CameraRig() {
 
 /* ---------- Light: a sun that always lights the side you are looking at ---------- */
 
-function Sun() {
+function Sun({ shadowSize }: { shadowSize: number }) {
   const light = useRef<THREE.DirectionalLight>(null);
   const fill = useRef<THREE.AmbientLight>(null);
   const glass = useMemo(() => toon(C.glass), []);
+  const gl = useThree((s) => s.gl);
+  const frame = useRef(0);
   const v = useMemo(() => ({ macroL: new THREE.Vector3(), followL: new THREE.Vector3(), L: new THREE.Vector3(), focus: new THREE.Vector3(), camRight: new THREE.Vector3() }), []);
   useFrame(({ camera }) => {
     const l = light.current;
     if (!l) return;
+    // From space the shadows barely show: refresh them only now and then
+    frame.current++;
+    gl.shadowMap.autoUpdate = journey.macro < 0.85;
+    if (!gl.shadowMap.autoUpdate && frame.current % 12 === 0) gl.shadowMap.needsUpdate = true;
+    // A new shadow-map size (quality change) needs a fresh map
+    if (l.shadow.map && l.shadow.map.width !== shadowSize) {
+      l.shadow.map.dispose();
+      l.shadow.map = null;
+    }
     // The time of day follows the walk
     const day = daylightAt(journey.position);
     l.color.copy(day.sun);
@@ -277,7 +292,7 @@ function Sun() {
         intensity={2.75}
         color="#ffe6c2"
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[shadowSize, shadowSize]}
         shadow-camera-near={1}
         shadow-camera-far={90}
         shadow-bias={-0.0004}
@@ -305,8 +320,29 @@ function Ready() {
   return null;
 }
 
+/**
+ * Quality tiers. Phones and modest machines start on "low"; anyone whose frame
+ * rate drops is moved down automatically (and back up if it recovers).
+ */
+type Quality = "high" | "low";
+const startQuality = (): Quality => {
+  // ?quality=low or ?quality=high forces a tier (handy for testing)
+  const forced = new URLSearchParams(window.location.search).get("quality");
+  if (forced === "low" || forced === "high") return forced;
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  const weak = (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4;
+  return coarse || weak ? "low" : "high";
+};
+const QUALITY = {
+  high: { dpr: [1, 1.75] as [number, number], shadow: 2048, msaa: 4 },
+  low: { dpr: [1, 1.25] as [number, number], shadow: 1024, msaa: 0 },
+};
+
 export default function Experience() {
   const [stage, setStage] = useState(0);
+  const [quality, setQuality] = useState<Quality>(startQuality);
+  const q = QUALITY[quality];
 
   useEffect(() => {
     reportProgress(0.12, "Waking up the farm");
@@ -317,7 +353,7 @@ export default function Experience() {
       <Canvas
         flat
         shadows="percentage"
-        dpr={[1, 1.75]}
+        dpr={q.dpr}
         camera={{ fov: 30, position: [0, 30, 150], near: 0.1, far: 400 }}
         gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }}
         onCreated={(state) => {
@@ -329,7 +365,8 @@ export default function Experience() {
       >
         <JourneyDriver />
         <CameraRig />
-        <Sun />
+        <PerformanceMonitor onDecline={() => setQuality("low")} onIncline={() => setQuality(startQuality())} flipflops={3} onFallback={() => setQuality("low")} />
+        <Sun shadowSize={q.shadow} />
         <SkyBackdrop />
         {stage >= 1 && (
           <>
@@ -343,9 +380,11 @@ export default function Experience() {
           </>
         )}
         {/* Only very bright things bloom (lanterns, lit windows, the drive-in screen, the sun); a soft vignette frames the view */}
-        <EffectComposer multisampling={4}>
+        <EffectComposer multisampling={q.msaa}>
           <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.25} intensity={0.85} radius={0.7} />
-          <Vignette offset={0.3} darkness={0.42} />
+          <Vignette offset={0.5} darkness={0.3} />
+          {/* Cheap edge smoothing when multisampling is off (low quality) */}
+          {q.msaa === 0 ? <FXAA /> : <></>}
         </EffectComposer>
       </Canvas>
     </div>

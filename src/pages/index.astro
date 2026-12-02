@@ -183,7 +183,7 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
 <script>
   import Lenis from "lenis";
   import "lenis/dist/lenis.css";
-  import { journey } from "../components/farm/state";
+  import { live } from "../components/farm/live";
   import { LAST, activeStation, journeyPosition, scrollProgress } from "../components/farm/journey";
 
   /* ---------- Smooth, unhurried scrolling ---------- */
@@ -276,7 +276,7 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
   let lastPos = -1;
 
   function frame() {
-    const pos = journey.live ? journey.position : journeyPosition(scrollProgress());
+    const pos = live.running ? live.position : journeyPosition(scrollProgress());
     if (Math.abs(pos - lastPos) > 0.0005) {
       lastPos = pos;
       walker?.style.setProperty("--p", String(pos / LAST));

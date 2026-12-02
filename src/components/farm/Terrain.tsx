@@ -432,7 +432,7 @@ export function Vegetation() {
     const stemGeo = new THREE.CylinderGeometry(0.018, 0.025, 0.42, 5).translate(0, 0.21, 0);
     // A five-petal flower head: a pentagonal disc with soft, cheap geometry
     const headGeo = new THREE.CylinderGeometry(0.14, 0.1, 0.04, 5).translate(0, 0.44, 0);
-    const centerGeo = new THREE.SphereGeometry(0.05, 8, 6).translate(0, 0.46, 0);
+    const centerGeo = new THREE.SphereGeometry(0.05, 6, 4).translate(0, 0.46, 0);
     const bladeGeo = new THREE.ConeGeometry(0.045, 0.42, 3, 1, true).translate(0, 0.19, 0);
     const pebbleGeo = blob(1, { detail: 1, amp: 0.25, seed: 2, flat: true });
 

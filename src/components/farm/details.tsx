@@ -38,11 +38,11 @@ function mushroomKit(cap: string, spots: string, seed: number) {
     [-0.22, 0, -0.1, 0.45],
   ];
   for (const [x, , z, s] of caps) {
-    k.add(C.paper, lathe([[0.07, 0], [0.06, 0.18], [0.055, 0.32], [0, 0.32]], 10), mat([x, 0, z], [0, 0, 0], s));
-    k.add(cap, lathe([[0.22, 0], [0.2, 0.06], [0.14, 0.13], [0.06, 0.17], [0, 0.18]], 16), mat([x, 0.3 * s, z], [0, 0, 0], s));
+    k.add(C.paper, lathe([[0.07, 0], [0.06, 0.18], [0.055, 0.32], [0, 0.32]], 8), mat([x, 0, z], [0, 0, 0], s));
+    k.add(cap, lathe([[0.22, 0], [0.2, 0.06], [0.14, 0.13], [0.06, 0.17], [0, 0.18]], 12), mat([x, 0.3 * s, z], [0, 0, 0], s));
     for (let i = 0; i < 4; i++) {
       const a = r() * Math.PI * 2;
-      k.sphere(spots, 0.025, [x + Math.cos(a) * 0.12 * s, (0.3 + 0.12) * s, z + Math.sin(a) * 0.12 * s], [1, 0.4, 1], 6);
+      k.sphere(spots, 0.025, [x + Math.cos(a) * 0.12 * s, (0.3 + 0.12) * s, z + Math.sin(a) * 0.12 * s], [1, 0.4, 1], 5);
     }
   }
   return k;
@@ -145,10 +145,10 @@ export function Scatter() {
 
   return (
     <group>
-      <KitInstances kit={data.kits.mushA} matrices={data.mushA} outline={INK.thin} />
-      <KitInstances kit={data.kits.mushB} matrices={data.mushB} outline={INK.thin} />
-      <KitInstances kit={data.kits.stump} matrices={data.stumps} outline={INK.thin} />
-      <KitInstances kit={data.kits.log} matrices={data.logs} outline={INK.thin} />
+      <KitInstances kit={data.kits.mushA} matrices={data.mushA} outline={INK.thin} shadow={false} />
+      <KitInstances kit={data.kits.mushB} matrices={data.mushB} outline={INK.thin} shadow={false} />
+      <KitInstances kit={data.kits.stump} matrices={data.stumps} outline={INK.thin} shadow={false} />
+      <KitInstances kit={data.kits.log} matrices={data.logs} outline={INK.thin} shadow={false} />
       <KitInstances kit={data.kits.hay} matrices={data.hay} outline={INK.thin} />
       {data.kits.cottages.map((k, i) => (
         <KitInstances key={i} kit={k} matrices={data.cottages[i]} />

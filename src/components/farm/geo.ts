@@ -156,6 +156,44 @@ export class Kit {
     return group;
   }
 
+  private mergedCache: { geometry: THREE.BufferGeometry | null; separate: { color: string; geometry: THREE.BufferGeometry }[] } | null = null;
+
+  /**
+   * The whole prop as ONE geometry with per-vertex colours: one draw call
+   * (plus one for its outline and one for its shadow) instead of one per colour.
+   * Colours listed in `keep` stay as separate geometries (e.g. window glass,
+   * whose material lights up at dusk).
+   */
+  merged(keep: readonly string[] = []) {
+    if (this.mergedCache) return this.mergedCache;
+    const all: THREE.BufferGeometry[] = [];
+    const separate: { color: string; geometry: THREE.BufferGeometry }[] = [];
+    const c = new THREE.Color();
+    for (const [color, list] of this.parts) {
+      const g = mergeGeometries(list, false);
+      if (!g) continue;
+      if (keep.includes(color)) {
+        g.computeBoundingSphere();
+        separate.push({ color, geometry: g });
+        continue;
+      }
+      c.set(color);
+      const n = g.attributes.position.count;
+      const arr = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        arr[i * 3] = c.r;
+        arr[i * 3 + 1] = c.g;
+        arr[i * 3 + 2] = c.b;
+      }
+      g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
+      all.push(g);
+    }
+    const geometry = all.length ? mergeGeometries(all, false) : null;
+    geometry?.computeBoundingSphere();
+    this.mergedCache = { geometry, separate };
+    return this.mergedCache;
+  }
+
   /** Merged geometries per colour (for instancing a prop many times). */
   geometries() {
     const out: { color: string; geometry: THREE.BufferGeometry }[] = [];

@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { Outlines } from "@react-three/drei";
-import type { ThreeElements } from "@react-three/fiber";
+import { useFrame, type ThreeElements } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { C } from "./palette";
 import type { Kit } from "./geo";
+import { journey } from "./state";
 
 /* ---------- Cartoon shading ---------- */
 
@@ -57,13 +58,21 @@ export function M({ color, outline = INK.normal, shadow = true, doubleSide, chil
   );
 }
 
-/** Renders a modelled Kit: one outlined mesh per colour. */
+/** Colours that keep their own material (window glass glows at dusk). */
+const SEPARATE = [C.glass] as const;
+
+/** Renders a modelled Kit as one vertex-coloured, outlined mesh (plus any glass). */
 export function KitView({ kit, outline = INK.normal, shadow = true }: { kit: Kit; outline?: number | false; shadow?: boolean }) {
-  const parts = useMemo(() => kit.geometries(), [kit]);
+  const { geometry, separate } = useMemo(() => kit.merged(SEPARATE), [kit]);
   return (
     <>
-      {parts.map(({ color, geometry }) => (
-        <mesh key={color} geometry={geometry} material={toon(color)} castShadow={shadow} receiveShadow>
+      {geometry && (
+        <mesh geometry={geometry} material={toon("#ffffff", { vertexColors: true })} castShadow={shadow} receiveShadow>
+          {outline !== false && <Outlines thickness={outline} color={C.ink} />}
+        </mesh>
+      )}
+      {separate.map(({ color, geometry: g }) => (
+        <mesh key={color} geometry={g} material={toon(color)} receiveShadow>
           {outline !== false && <Outlines thickness={outline} color={C.ink} />}
         </mesh>
       ))}
@@ -82,7 +91,7 @@ type InstancesProps = {
   shadow?: boolean;
 };
 
-export function Instances({ geometry, material, matrices, colors, outline = INK.normal, shadow = true }: InstancesProps) {
+function InstanceChunk({ geometry, material, matrices, colors, outline = INK.normal, shadow = true }: InstancesProps) {
   const ref = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
     const mesh = ref.current;
@@ -101,13 +110,74 @@ export function Instances({ geometry, material, matrices, colors, outline = INK.
   );
 }
 
-/** Instance a whole Kit prop (all its colours) at many transforms. */
-export function KitInstances({ kit, matrices, outline = INK.normal, shadow = true }: { kit: Kit; matrices: THREE.Matrix4[]; outline?: number | false; shadow?: boolean }) {
-  const parts = useMemo(() => kit.geometries(), [kit]);
+/** 12 regions of the planet (the icosahedron's corners). */
+const REGIONS = (() => {
+  const g = new THREE.IcosahedronGeometry(1, 0);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  const out: THREE.Vector3[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(p, i).normalize();
+    if (!out.some((o) => o.distanceToSquared(v) < 1e-4)) out.push(v);
+  }
+  return out;
+})();
+const _pos = new THREE.Vector3();
+
+/**
+ * Instanced things scattered over the planet, split by region: each region is
+ * its own instanced mesh with a tight bounding sphere, so the far side of the
+ * planet (and everything outside the sun's shadow box) is skipped by culling.
+ */
+export function Instances({ geometry, material, matrices, colors, outline = INK.normal, shadow = true }: InstancesProps) {
+  const chunks = useMemo(() => {
+    const buckets = REGIONS.map(() => ({ matrices: [] as THREE.Matrix4[], colors: colors ? ([] as THREE.Color[]) : undefined }));
+    matrices.forEach((m, i) => {
+      _pos.setFromMatrixPosition(m).normalize();
+      let best = 0;
+      let bestDot = -2;
+      REGIONS.forEach((r, k) => {
+        const d = r.dot(_pos);
+        if (d > bestDot) {
+          bestDot = d;
+          best = k;
+        }
+      });
+      buckets[best].matrices.push(m);
+      if (colors) buckets[best].colors!.push(colors[i]);
+    });
+    return buckets.filter((b) => b.matrices.length > 0);
+  }, [matrices, colors]);
+  // From space the whole planet is in view, so one mesh for everything is cheapest;
+  // on the trail the regions let culling skip what's out of sight.
+  const whole = useRef<THREE.Group>(null);
+  const parts = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const fromSpace = journey.macro > 0.5;
+    if (whole.current) whole.current.visible = fromSpace;
+    if (parts.current) parts.current.visible = !fromSpace;
+  });
   return (
     <>
-      {parts.map(({ color, geometry }) => (
-        <Instances key={color} geometry={geometry} material={toon(color)} matrices={matrices} outline={outline} shadow={shadow} />
+      <group ref={whole}>
+        <InstanceChunk geometry={geometry} material={material} matrices={matrices} colors={colors} outline={outline} shadow={shadow} />
+      </group>
+      <group ref={parts}>
+        {chunks.map((c, i) => (
+          <InstanceChunk key={i} geometry={geometry} material={material} matrices={c.matrices} colors={c.colors} outline={outline} shadow={shadow} />
+        ))}
+      </group>
+    </>
+  );
+}
+
+/** Instance a whole Kit prop at many transforms: one instanced, vertex-coloured mesh. */
+export function KitInstances({ kit, matrices, outline = INK.normal, shadow = true }: { kit: Kit; matrices: THREE.Matrix4[]; outline?: number | false; shadow?: boolean }) {
+  const { geometry, separate } = useMemo(() => kit.merged(SEPARATE), [kit]);
+  return (
+    <>
+      {geometry && <Instances geometry={geometry} material={toon("#ffffff", { vertexColors: true })} matrices={matrices} outline={outline} shadow={shadow} />}
+      {separate.map(({ color, geometry: g }) => (
+        <Instances key={color} geometry={g} material={toon(color)} matrices={matrices} outline={outline} shadow={false} />
       ))}
     </>
   );

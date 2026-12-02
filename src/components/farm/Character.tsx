@@ -31,7 +31,7 @@ const SHOULDER_Y = 1.46;
    ========================================================= */
 function hairGeometry() {
   const R = 0.232;
-  let g: THREE.BufferGeometry = new THREE.SphereGeometry(R, 72, 54);
+  let g: THREE.BufferGeometry = new THREE.SphereGeometry(R, 56, 42);
   g.deleteAttribute("uv");
   g.deleteAttribute("normal");
   g = mergeVertices(g).toNonIndexed();
@@ -120,7 +120,7 @@ const SCALP_R = new THREE.Vector3(0.216, 0.246, 0.226);
  * thin root to its widest point and tapering to a soft point. The flat side
  * faces the skull, so overlapping clumps read as separate locks with ink between them.
  */
-function lockGeometry(path: THREE.Vector3[], W: number, H: number, peak = 0.3, seg = 30, rad = 12, range: [number, number] = [0, 1], raise = 0, sharp = 0.7) {
+function lockGeometry(path: THREE.Vector3[], W: number, H: number, peak = 0.3, seg = 22, rad = 10, range: [number, number] = [0, 1], raise = 0, sharp = 0.7) {
   const curve = new THREE.CatmullRomCurve3(path, false, "centripetal");
   const pos: number[] = [];
   const index: number[] = [];
@@ -192,7 +192,7 @@ function hang(az: number, elEnd: number, { w = 0.075, sway = 0, lift = 0.17, tip
     const l = lift * (1 - t) + tip * t + puff * Math.sin(t * Math.PI);
     pts.push(shell(az + sway * t * t, el, l));
   }
-  return lockGeometry(pts, w, w * 0.42, 0.28, 30, 12, [0, 1], 0, 1.25);
+  return lockGeometry(pts, w, w * 0.42, 0.28, 22, 10, [0, 1], 0, 1.25);
 }
 
 /**
