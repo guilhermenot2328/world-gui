@@ -1,0 +1,450 @@
+---
+/*
+  Quick view: the whole portfolio as one plain, fast page, with no 3D.
+  For recruiters in a hurry, slow connections and browsers without WebGL.
+  Same copy as the 3D site (src/data/site.ts), and it prints as a clean CV.
+*/
+import Layout from "../layouts/Layout.astro";
+import LinkSlot from "../components/LinkSlot.astro";
+import { about, contact, harvest, profile, site, skillAreas } from "../data/site";
+
+const accents: Record<string, string> = {
+  about: "sky",
+  "ml-ai": "grass",
+  engineering: "soil",
+  studio: "berry",
+  leadership: "lilac",
+  harvest: "sun",
+  contact: "berry",
+};
+const accentVars = (id: string) => `--accent-300: var(--${accents[id]}-300); --accent-500: var(--${accents[id]}-500);`;
+const placeholders = Array.from({ length: harvest.placeholderCount });
+// Until real contact links exist, keep the "soon" buttons out of the printed CV
+const hasLinks = contact.channels.some((c) => c.href);
+---
+
+<Layout title={`${profile.name} · Quick view`} description={site.description}>
+  <div class="quick">
+    <header class="bar">
+      <a class="brand" href="/" aria-label={`${profile.name}, open the 3D farm`}>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" fill="var(--grass-500)" stroke="var(--ink)" stroke-width="2"></circle>
+          <path d="M5 11c3-2 5 1 8-1s4-3 6-1" fill="none" stroke="var(--grass-300)" stroke-width="2" stroke-linecap="round"></path>
+        </svg>
+        <span>{profile.firstName}</span>
+      </a>
+      <div class="bar-actions">
+        <button class="btn" type="button" data-print>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          Save as PDF
+        </button>
+        <a class="btn btn--primary" href="/">Explore the 3D farm</a>
+      </div>
+    </header>
+
+    <p class="notice" data-notice hidden>Your browser can't show the 3D farm, so here is the quick version of everything.</p>
+
+    <main>
+      <section class="hero" aria-labelledby="name">
+        <p class="status">{profile.status}</p>
+        <h1 id="name">{profile.name}</h1>
+        <p class="role"><strong>{profile.role}</strong>, {profile.promise}</p>
+        <ul class:list={["links", { "no-print": !hasLinks }]} aria-label="Contact channels">
+          {contact.channels.map((link) => <li><LinkSlot link={link} /></li>)}
+        </ul>
+      </section>
+
+      <section class="block" id="about" style={accentVars("about")} aria-labelledby="about-title">
+        <h2 id="about-title">About</h2>
+        <div class="prose">{about.paragraphs.map((p) => <p>{p}</p>)}</div>
+      </section>
+
+      <section class="block" id="skills" aria-labelledby="skills-title">
+        <h2 id="skills-title">Skills</h2>
+        <div class="areas">
+          {
+            skillAreas.map((area) => (
+              <article class="area" style={accentVars(area.id)} aria-labelledby={`${area.id}-title`}>
+                <h3 id={`${area.id}-title`}>{area.title}</h3>
+                <p class="intro">{area.intro}</p>
+                {area.groups.map((group) => (
+                  <div class="group">
+                    {area.groups.length > 1 && <h4>{group.name}</h4>}
+                    <ul class="tags">
+                      {group.items.map((item) => (
+                        <li>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </article>
+            ))
+          }
+        </div>
+      </section>
+
+      <section class="block" id="projects" style={accentVars("harvest")} aria-labelledby="projects-title">
+        <h2 id="projects-title">{harvest.title}</h2>
+        <p class="intro">{harvest.intro}</p>
+        <ul class="crates">
+          {placeholders.map((_, i) => <li class="crate"><span class="crate-n">0{i + 1}</span><span>Soon</span></li>)}
+        </ul>
+      </section>
+
+      <section class:list={["block", { "no-print": !hasLinks }]} id="contact" style={accentVars("contact")} aria-labelledby="contact-title">
+        <h2 id="contact-title">{contact.title}</h2>
+        <p class="intro">{contact.intro}</p>
+        <ul class="links" aria-label="Contact channels">
+          {contact.channels.map((link) => <li><LinkSlot link={link} /></li>)}
+        </ul>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>{profile.name} · {profile.role}</p>
+      <a href="/">Walk around the 3D farm →</a>
+    </footer>
+  </div>
+</Layout>
+
+<script>
+  document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
+  // Sent here because the browser has no WebGL: say why
+  if (new URLSearchParams(location.search).get("from") === "no-webgl") {
+    document.querySelector<HTMLElement>("[data-notice]")!.hidden = false;
+  }
+</script>
+
+<style>
+  :global(body) {
+    background:
+      radial-gradient(120% 60% at 85% -10%, var(--sun-300) 0%, transparent 55%),
+      linear-gradient(180deg, var(--sky-300) 0, var(--sky-100) 22rem, var(--paper) 40rem);
+    background-attachment: scroll;
+  }
+
+  .quick {
+    --measure: 62rem;
+    min-height: 100svh;
+    padding: 0 var(--gutter) var(--space-8);
+    overflow-x: clip;
+  }
+
+  /* ---------- Top bar ---------- */
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    max-width: var(--measure);
+    margin: 0 auto;
+    padding: var(--space-4) 0;
+  }
+
+  .bar::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(50% - 50vw);
+    z-index: -1;
+    background: color-mix(in srgb, var(--sky-100) 80%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.45em 1em 0.45em 0.6em;
+    font-family: var(--font-display);
+    font-size: var(--text-md);
+    font-weight: 600;
+    text-decoration: none;
+    background: var(--paper);
+    border: var(--outline);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--pop-sm);
+  }
+
+  .bar-actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .notice {
+    max-width: var(--measure);
+    margin: var(--space-4) auto 0;
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--text-sm);
+    background: var(--sun-300);
+    border: var(--outline);
+    border-radius: var(--radius-sm);
+  }
+
+  main {
+    max-width: var(--measure);
+    margin: 0 auto;
+  }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    padding: var(--space-8) 0 var(--space-7);
+  }
+
+  .status {
+    display: inline-block;
+    margin-bottom: var(--space-4);
+    padding: 0.3em 0.9em;
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius-pill);
+  }
+
+  h1 {
+    font-size: var(--text-hero);
+    line-height: 0.98;
+  }
+
+  .role {
+    max-width: 36rem;
+    margin-top: var(--space-4);
+    font-size: var(--text-lg);
+    color: var(--ink-soft);
+  }
+
+  .role strong {
+    color: var(--ink);
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  /* ---------- Sections ---------- */
+  .block {
+    padding: var(--space-7) 0 0;
+  }
+
+  .block > h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+    font-size: var(--text-2xl);
+  }
+
+  .block > h2::before {
+    content: "";
+    width: 1.6rem;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--accent-500, var(--ink));
+  }
+
+  .prose {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 44rem;
+    font-size: var(--text-lg);
+  }
+
+  .intro {
+    color: var(--ink-soft);
+  }
+
+  /* ---------- Skill areas ---------- */
+  .areas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .area {
+    padding: var(--space-5);
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    border-top: 6px solid var(--accent-500);
+    border-radius: var(--radius-md);
+    box-shadow: var(--pop-sm);
+  }
+
+  .area h3 {
+    font-size: var(--text-xl);
+  }
+
+  .area .intro {
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  .group {
+    margin-top: var(--space-4);
+  }
+
+  .group h4 {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+
+  .tags li {
+    padding: 0.3em 0.75em;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    background: var(--accent-300);
+    border: 1.5px solid color-mix(in srgb, var(--ink) 25%, transparent);
+    border-radius: var(--radius-pill);
+  }
+
+  /* ---------- Projects (reserved) ---------- */
+  .crates {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .crate {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-5) var(--space-4);
+    font-weight: 600;
+    color: var(--ink-soft);
+    background: color-mix(in srgb, var(--accent-300) 55%, var(--paper));
+    border: 2px dashed color-mix(in srgb, var(--ink) 45%, transparent);
+    border-radius: var(--radius-md);
+  }
+
+  .crate-n {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    color: var(--ink);
+  }
+
+  /* ---------- Footer ---------- */
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+    max-width: var(--measure);
+    margin: var(--space-8) auto 0;
+    padding-top: var(--space-5);
+    font-size: var(--text-sm);
+    color: var(--ink-soft);
+    border-top: 1.5px solid color-mix(in srgb, var(--ink) 15%, transparent);
+  }
+
+  .foot a {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  @media (max-width: 560px) {
+    .bar-actions .btn:first-child {
+      display: none;
+    }
+    .bar-actions .btn {
+      padding: 0.6em 0.9em;
+      font-size: var(--text-xs);
+    }
+    .hero {
+      padding-top: var(--space-7);
+    }
+  }
+
+  /* ---------- Print: a clean one-page CV ---------- */
+  @media print {
+    @page {
+      margin: 14mm;
+    }
+    :global(body) {
+      background: #fff;
+      font-size: 10.5pt;
+    }
+    :global(.skip-link),
+    .bar,
+    .notice,
+    .foot a,
+    .no-print,
+    #projects /* only placeholders for now: leave it out of the printed CV */ {
+      display: none;
+    }
+    .quick {
+      padding: 0;
+    }
+    .hero {
+      padding: 0 0 6mm;
+    }
+    h1 {
+      font-size: 30pt;
+    }
+    .role {
+      font-size: 12pt;
+    }
+    .block {
+      padding-top: 5mm;
+      break-inside: avoid;
+    }
+    .block > h2 {
+      margin-bottom: 3mm;
+      font-size: 16pt;
+    }
+    .prose {
+      font-size: 10.5pt;
+    }
+    .areas {
+      grid-template-columns: 1fr 1fr;
+      gap: 3mm;
+    }
+    .area {
+      padding: 4mm;
+      box-shadow: none;
+      break-inside: avoid;
+    }
+    .area h3 {
+      font-size: 12.5pt;
+    }
+    .tags li {
+      padding: 0.15em 0.6em;
+      font-size: 9pt;
+    }
+    :global(.btn) {
+      box-shadow: none;
+    }
+    /* Real links print with their address, so the PDF stays useful on paper */
+    :global(a.btn[href^="http"])::after {
+      content: " · " attr(href);
+      font-weight: 400;
+    }
+    .foot {
+      margin-top: 6mm;
+    }
+  }
+</style>

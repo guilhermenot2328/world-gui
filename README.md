@@ -8,6 +8,10 @@ station is a part of the farm (farmhouse, fields, barn, drive-in, bandstand,
 market, mailbox) with an HTML card for the real content, so the page stays
 readable, accessible and indexable.
 
+There is also a **quick view** at `/quick`: the same content as one plain,
+fast page with no 3D, for recruiters in a hurry, slow connections and browsers
+without WebGL (they are sent there automatically). It prints as a clean CV.
+
 ## Stack
 
 - [Astro](https://astro.build) with React islands

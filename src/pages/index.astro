@@ -46,6 +46,19 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
 ---
 
 <Layout>
+  <Fragment slot="head">
+    <script is:inline>
+      // No WebGL (very old browser or disabled): go straight to the quick version
+      (function () {
+        try {
+          var c = document.createElement("canvas");
+          if (c.getContext("webgl2") || c.getContext("webgl")) return;
+        } catch (e) {}
+        location.replace("/quick?from=no-webgl");
+      })();
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=/quick" /></noscript>
+  </Fragment>
   <script is:inline>
     // Hold the page still until the visitor enters the world (only when JS runs).
     document.documentElement.classList.add("is-locked");
@@ -68,6 +81,7 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
       <div class="bar" aria-hidden="true"><span data-bar></span></div>
       <p class="loader-label" data-label aria-live="polite">Loading</p>
       <button class="btn btn--primary loader-enter" data-enter type="button" hidden>Explore</button>
+      <a class="loader-quick" href="/quick">In a hurry? Open the quick version</a>
     </div>
   </div>
 
@@ -110,7 +124,10 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
         </span>
       </nav>
 
-      <a class="btn btn--primary say-hi" href="#contact">Get in touch</a>
+      <div class="top-actions">
+        <a class="btn quick-btn" href="/quick">Quick view</a>
+        <a class="btn btn--primary say-hi" href="#contact">Get in touch</a>
+      </div>
     </header>
 
     <!-- 00 · The planet -->
@@ -118,6 +135,7 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
       <p class="status">{profile.status}</p>
       <h1 id="intro-title">{profile.name}</h1>
       <p class="tagline"><strong>{profile.role}</strong> <span>{profile.promise}</span></p>
+      <p class="quick-link"><a href="/quick">Prefer a simple page? Quick view</a></p>
     </section>
 
     <div class="hints panel" data-panel="0" aria-hidden="true">
@@ -539,9 +557,45 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
     height: 24px;
   }
 
-  .say-hi {
+  .top-actions {
     justify-self: end;
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .say-hi,
+  .quick-btn {
     white-space: nowrap;
+  }
+
+  .quick-link {
+    margin-top: var(--space-4);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .quick-link a {
+    padding: 0.35em 0.9em;
+    color: var(--ink);
+    text-decoration: none;
+    background: color-mix(in srgb, var(--paper) 70%, transparent);
+    border-radius: var(--radius-pill);
+    backdrop-filter: blur(6px);
+  }
+
+  .quick-link a:hover {
+    text-decoration: underline;
+  }
+
+  .loader-quick {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink-soft);
+    text-underline-offset: 3px;
+  }
+
+  .loader-quick:hover {
+    color: var(--ink);
   }
 
   .progress {
@@ -942,6 +996,11 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
     .say-hi {
       padding: 0.6em 0.8em;
       font-size: var(--text-xs);
+    }
+
+    /* No room in the bar on phones: the quick view is offered on the loader and the intro */
+    .quick-btn {
+      display: none;
     }
 
     .progress a {
