@@ -1,0 +1,21 @@
+---
+import type { LinkSlot } from "../data/site";
+
+interface Props {
+  link: LinkSlot;
+}
+
+const { link } = Astro.props;
+---
+
+{
+  link.href ? (
+    <a class="btn" href={link.href} target="_blank" rel="noopener noreferrer">
+      {link.label}
+    </a>
+  ) : (
+    <span class="btn btn--soon" aria-disabled="true">
+      {link.label} <small>soon</small>
+    </span>
+  )
+}

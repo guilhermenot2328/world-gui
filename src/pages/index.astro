@@ -1,0 +1,1000 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Experience from "../components/farm/Experience.tsx";
+import LinkSlot from "../components/LinkSlot.astro";
+import { STATIONS } from "../components/farm/journey";
+import { about, contact, harvest, profile, skillAreas } from "../data/site";
+
+/** Scroll length per station, in viewport heights: more scrolling per step = a slower, calmer journey. */
+const STEP = 150;
+
+const labels: Record<string, string> = {
+  intro: "Planet",
+  about: "About",
+  "ml-ai": "ML & AI",
+  engineering: "Code",
+  studio: "Studio",
+  leadership: "Leadership",
+  harvest: "Projects",
+  contact: "Contact",
+};
+
+// Each card sits opposite the station's building, which the camera frames on the other side.
+const sides: Record<string, "left" | "right"> = {
+  about: "right",
+  "ml-ai": "left",
+  engineering: "right",
+  studio: "left",
+  leadership: "right",
+  harvest: "left",
+  contact: "right",
+};
+
+const accents: Record<string, string> = {
+  about: "sky",
+  "ml-ai": "grass",
+  engineering: "soil",
+  studio: "berry",
+  leadership: "lilac",
+  harvest: "sun",
+  contact: "berry",
+};
+
+const indexOf = (id: string) => STATIONS.indexOf(id as (typeof STATIONS)[number]);
+const accentVars = (id: string) => `--accent-300: var(--${accents[id]}-300); --accent-500: var(--${accents[id]}-500);`;
+const placeholders = Array.from({ length: harvest.placeholderCount });
+---
+
+<Layout>
+  <script is:inline>
+    // Hold the page still until the visitor enters the world (only when JS runs).
+    document.documentElement.classList.add("is-locked");
+  </script>
+
+  <Experience client:only="react" />
+
+  <!-- Loader: real progress from the 3D scene, then an Explore button -->
+  <div class="loader" data-loader role="dialog" aria-label="Loading">
+    <div class="loader-inner">
+      <svg class="loader-planet" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="44" fill="#8fd14f" stroke="#2a2140" stroke-width="5"></circle>
+        <path d="M26 52c10-6 18 4 28-2s16-12 28-6 14 10 14 10" fill="none" stroke="#c9ef7f" stroke-width="7" stroke-linecap="round"></path>
+        <path d="M30 78c12 4 22-6 34-2s18 8 26 2" fill="none" stroke="#f7d9a8" stroke-width="5" stroke-linecap="round"></path>
+        <path d="M52 38l8-8 8 8v10H52z" fill="#fff7e6" stroke="#2a2140" stroke-width="3" stroke-linejoin="round"></path>
+        <path d="M49 39l11-11 11 11" fill="none" stroke="#f2668b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+        <ellipse cx="60" cy="60" rx="56" ry="14" fill="none" stroke="#2a2140" stroke-width="4" stroke-dasharray="6 9" transform="rotate(-18 60 60)"></ellipse>
+      </svg>
+      <p class="loader-title">{profile.name}</p>
+      <div class="bar" aria-hidden="true"><span data-bar></span></div>
+      <p class="loader-label" data-label aria-live="polite">Loading</p>
+      <button class="btn btn--primary loader-enter" data-enter type="button" hidden>Explore</button>
+    </div>
+  </div>
+
+  <!-- Overlay UI, fixed on top of the planet -->
+  <div class="ui">
+    <div class="tip" data-tip aria-hidden="true"></div>
+    <div class="bubbles" data-bubbles aria-live="polite"></div>
+
+    <header class="topbar">
+      <a class="brand" href="#intro" aria-label={`${profile.name}, back to the planet`}>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" fill="var(--grass-500)" stroke="var(--ink)" stroke-width="2"></circle>
+          <path d="M5 11c3-2 5 1 8-1s4-3 6-1" fill="none" stroke="var(--grass-300)" stroke-width="2" stroke-linecap="round"></path>
+        </svg>
+        <span>{profile.firstName}</span>
+      </a>
+
+      <nav class="progress" aria-label="Tour">
+        <ol>
+          {
+            STATIONS.map((id, i) => (
+              <li>
+                <a href={`#${id}`} data-dot={i}>
+                  <span class="dot" />
+                  <span class="label">{labels[id]}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+        <span class="walker" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="32" height="32">
+            <circle cx="20" cy="23" r="12.5" fill="#f3c9a8" stroke="#2a2140" stroke-width="2.5"></circle>
+            <path d="M8 21c-1-8 5-14 12-14 6 0 9 2 11 5 2 3 1 6 1 8-3-4-7-6-12-6-5 0-9 3-12 7z" fill="#3a271d" stroke="#2a2140" stroke-width="2.2" stroke-linejoin="round"></path>
+            <path d="M14 10c3-4 10-5 15-1" fill="none" stroke="#5a3b2b" stroke-width="2.5" stroke-linecap="round"></path>
+            <circle cx="15.5" cy="24" r="1.8" fill="#2a2140"></circle>
+            <circle cx="24.5" cy="24" r="1.8" fill="#2a2140"></circle>
+            <path d="M14.5 28.5c3 3.2 8 3.2 11 0" fill="#7a2a3f" stroke="#2a2140" stroke-width="2" stroke-linecap="round"></path>
+          </svg>
+        </span>
+      </nav>
+
+      <a class="btn btn--primary say-hi" href="#contact">Get in touch</a>
+    </header>
+
+    <!-- 00 · The planet -->
+    <section class="intro panel" data-panel="0" aria-labelledby="intro-title">
+      <p class="status">{profile.status}</p>
+      <h1 id="intro-title">{profile.name}</h1>
+      <p class="tagline"><strong>{profile.role}</strong> <span>{profile.promise}</span></p>
+    </section>
+
+    <div class="hints panel" data-panel="0" aria-hidden="true">
+      <p class="hint"><span class="mouse"><span></span></span>Scroll to land on the farm</p>
+      <p class="hint hint--small">You can click on most things.</p>
+    </div>
+
+    <!-- 01 · About -->
+    <article class="card panel" data-panel={indexOf(about.id)} data-side={sides[about.id]} style={accentVars(about.id)} aria-labelledby="about-title">
+      <p class="place">{about.place}</p>
+      <h2 id="about-title">{about.title}</h2>
+      <div class="prose">{about.paragraphs.map((p) => <p>{p}</p>)}</div>
+    </article>
+
+    <!-- 02–05 · Skills -->
+    {
+      skillAreas.map((area) => (
+        <article class="card panel" data-panel={indexOf(area.id)} data-side={sides[area.id]} style={accentVars(area.id)} aria-labelledby={`${area.id}-title`}>
+          <p class="place">{area.place}</p>
+          <h2 id={`${area.id}-title`}>{area.title}</h2>
+          <p class="lead">{area.intro}</p>
+          {area.groups.map((group) => (
+            <div class="group">
+              {area.groups.length > 1 && <h3>{group.name}</h3>}
+              <ul class="tags">
+                {group.items.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </article>
+      ))
+    }
+
+    <!-- 06 · Projects (reserved) -->
+    <article class="card panel" data-panel={indexOf(harvest.id)} data-side={sides[harvest.id]} style={accentVars(harvest.id)} aria-labelledby="harvest-title">
+      <p class="place">{harvest.place}</p>
+      <h2 id="harvest-title">{harvest.title}</h2>
+      <p class="lead">{harvest.intro}</p>
+      <ul class="crates">
+        {placeholders.map((_, i) => <li class="crate"><span class="crate-n">0{i + 1}</span><span>Soon</span></li>)}
+      </ul>
+    </article>
+
+    <!-- 07 · Contact -->
+    <article class="card panel" data-panel={indexOf(contact.id)} data-side={sides[contact.id]} style={accentVars(contact.id)} aria-labelledby="contact-title">
+      <p class="place">{contact.place}</p>
+      <h2 id="contact-title">{contact.title}</h2>
+      <p class="lead">{contact.intro}</p>
+      <ul class="channels" aria-label="Contact channels">
+        {contact.channels.map((link) => <li><LinkSlot link={link} /></li>)}
+      </ul>
+    </article>
+  </div>
+
+  <!-- The scroll track: a long stretch of scrolling per station, so the walk feels unhurried -->
+  <div class="track" style={`height: ${(STATIONS.length - 1) * STEP + 100}svh`}>
+    {STATIONS.map((id, i) => <span id={id} class="anchor" style={`top: ${i * STEP}svh`} />)}
+  </div>
+</Layout>
+
+<script>
+  import Lenis from "lenis";
+  import "lenis/dist/lenis.css";
+  import { journey } from "../components/farm/state";
+  import { LAST, activeStation, journeyPosition, scrollProgress } from "../components/farm/journey";
+
+  /* ---------- Smooth, unhurried scrolling ---------- */
+  // Wheel input is eased (lower lerp = glides longer) and scaled down a little,
+  // anchor links glide too. Lenis switches itself off for reduced motion.
+  const root = document.documentElement;
+  const lenis = new Lenis({
+    lerp: 0.055,
+    wheelMultiplier: 0.7,
+    touchMultiplier: 1,
+    autoRaf: true,
+    allowNestedScroll: true,
+    anchors: { duration: 2.6 },
+  });
+  if (root.classList.contains("is-locked")) lenis.stop();
+
+  /* ---------- Loader ---------- */
+  const loader = document.querySelector<HTMLElement>("[data-loader]")!;
+  const bar = document.querySelector<HTMLElement>("[data-bar]")!;
+  const label = document.querySelector<HTMLElement>("[data-label]")!;
+  const enter = document.querySelector<HTMLButtonElement>("[data-enter]")!;
+  let target = 0.04;
+  let shown = 0;
+  let ready = false;
+
+  window.addEventListener("farm:progress", (e) => {
+    const { value, label: text } = (e as CustomEvent<{ value: number; label: string }>).detail;
+    target = Math.max(target, value);
+    label.textContent = text;
+  });
+
+  // If WebGL never reports (very old device), still let people in after a while.
+  setTimeout(() => (target = 1), 15000);
+
+  function tickLoader() {
+    shown += (target - shown) * 0.12;
+    if (target >= 1 && shown > 0.995) shown = 1;
+    bar.style.transform = `scaleX(${shown})`;
+    if (shown === 1 && !ready) {
+      ready = true;
+      label.textContent = "Ready";
+      enter.hidden = false;
+      enter.focus({ preventScroll: true });
+      return;
+    }
+    requestAnimationFrame(tickLoader);
+  }
+  requestAnimationFrame(tickLoader);
+
+  enter.addEventListener("click", () => {
+    loader.classList.add("is-done");
+    root.classList.remove("is-locked");
+    lenis.start();
+    window.dispatchEvent(new Event("farm:enter"));
+    if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+    setTimeout(() => loader.remove(), 900);
+  });
+
+  /* ---------- Hover labels and speech bubbles from the scene ---------- */
+  const tipEl = document.querySelector<HTMLElement>("[data-tip]")!;
+  const bubbles = document.querySelector<HTMLElement>("[data-bubbles]")!;
+  window.addEventListener("farm:tip", (e) => {
+    const { text, x, y } = (e as CustomEvent<{ text: string | null; x: number; y: number }>).detail;
+    if (!text) {
+      tipEl.classList.remove("is-on");
+      return;
+    }
+    tipEl.textContent = text;
+    tipEl.style.transform = `translate(${x + 16}px, ${y + 18}px)`;
+    tipEl.classList.add("is-on");
+  });
+  window.addEventListener("farm:say", (e) => {
+    const { text, x, y } = (e as CustomEvent<{ text: string; x: number; y: number }>).detail;
+    bubbles.replaceChildren();
+    const b = document.createElement("p");
+    b.className = "bubble";
+    b.textContent = text;
+    b.style.left = `${x}px`;
+    b.style.top = `${y}px`;
+    bubbles.append(b);
+    setTimeout(() => b.classList.add("is-out"), 2200);
+    setTimeout(() => b.remove(), 2700);
+  });
+
+  /* ---------- Overlay follows the journey ---------- */
+  const panels = [...document.querySelectorAll<HTMLElement>("[data-panel]")];
+  const dots = [...document.querySelectorAll<HTMLElement>("[data-dot]")];
+  const walker = document.querySelector<HTMLElement>(".walker");
+  let lastActive = -2;
+  let lastPos = -1;
+
+  function frame() {
+    const pos = journey.live ? journey.position : journeyPosition(scrollProgress());
+    if (Math.abs(pos - lastPos) > 0.0005) {
+      lastPos = pos;
+      walker?.style.setProperty("--p", String(pos / LAST));
+      dots.forEach((d, i) => d.classList.toggle("is-past", i <= pos + 0.02));
+    }
+    const active = activeStation(pos);
+    if (active !== lastActive) {
+      lastActive = active;
+      panels.forEach((p) => p.classList.toggle("is-active", Number(p.dataset.panel) === active));
+      dots.forEach((d, i) => d.toggleAttribute("aria-current", i === active));
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>
+
+<style>
+  :global(html.is-locked),
+  :global(html.is-locked body) {
+    overflow: hidden;
+  }
+
+  /* ---------- 3D canvas: fixed, full screen, behind everything ---------- */
+  :global(.farm-canvas) {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    /* Afternoon sky: clear blue up high, warm peach near the horizon, a soft sun */
+    background:
+      radial-gradient(circle at 82% 18%, #fff4d6 0 5%, rgba(255, 236, 200, 0.6) 8%, rgba(255, 228, 190, 0) 24%),
+      linear-gradient(180deg, #67b7da 0%, #a3d6e6 42%, #eadfd2 78%, #f6cfbd 100%);
+  }
+
+  :global(.farm-canvas canvas) {
+    opacity: 0;
+    transition: opacity 1.2s var(--ease-out);
+  }
+
+  :global(.farm-canvas.is-ready canvas) {
+    opacity: 1;
+  }
+
+  .track {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .anchor {
+    position: absolute;
+    left: 0;
+  }
+
+  /* ---------- Loader ---------- */
+  .loader {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(180deg, #67b7da 0%, #a3d6e6 42%, #eadfd2 78%, #f6cfbd 100%);
+    transition:
+      opacity 0.8s var(--ease-out),
+      visibility 0s linear 0.8s;
+  }
+
+  .loader.is-done {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .loader-inner {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    width: min(22rem, 86vw);
+    text-align: center;
+  }
+
+  .loader-planet {
+    width: 7.5rem;
+    animation: float 3s ease-in-out infinite;
+    filter: drop-shadow(0 6px 0 rgba(42, 33, 64, 0.25));
+  }
+
+  .loader-title {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    font-variation-settings:
+      "SOFT" 100,
+      "WONK" 1;
+    color: var(--ink);
+  }
+
+  .bar {
+    width: 100%;
+    height: 0.85rem;
+    padding: 2px;
+    background: var(--paper);
+    border: var(--outline);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--pop-sm);
+    overflow: hidden;
+  }
+
+  .bar span {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background: repeating-linear-gradient(-45deg, var(--grass-500) 0 10px, var(--grass-300) 10px 20px);
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: stripes 0.8s linear infinite;
+  }
+
+  .loader-label {
+    min-height: 1.5em;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .loader-enter {
+    font-size: var(--text-lg);
+    padding: 0.8em 2.2em;
+    animation: pop 0.5s var(--ease-bounce);
+  }
+
+  @keyframes float {
+    50% {
+      translate: 0 -8px;
+      rotate: 6deg;
+    }
+  }
+
+  @keyframes stripes {
+    to {
+      background-position: 28px 0;
+    }
+  }
+
+  @keyframes pop {
+    from {
+      scale: 0.6;
+      opacity: 0;
+    }
+  }
+
+  /* ---------- Overlay ---------- */
+  .ui {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .ui :is(a, button, .card) {
+    pointer-events: auto;
+  }
+
+  /* Hover label that follows the cursor over the 3D world */
+  .tip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    padding: 0.35em 0.75em;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    color: var(--paper);
+    background: color-mix(in srgb, var(--ink) 88%, transparent);
+    border-radius: 8px;
+    opacity: 0;
+    transition: opacity 0.15s;
+    pointer-events: none;
+  }
+
+  .tip.is-on {
+    opacity: 1;
+  }
+
+  /* Speech bubble anchored above whoever is talking */
+  .bubbles :global(.bubble) {
+    position: fixed;
+    z-index: 4;
+    max-width: 16rem;
+    padding: 0.6em 1em;
+    font-family: var(--font-display);
+    font-size: var(--text-md);
+    font-weight: 500;
+    font-variation-settings:
+      "SOFT" 100,
+      "WONK" 1;
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: 0 3px 0 var(--ink);
+    translate: -50% calc(-100% - 14px);
+    animation: bubble-in 0.4s var(--ease-bounce);
+    transition: opacity 0.4s;
+  }
+
+  .bubbles :global(.bubble)::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -8px;
+    width: 14px;
+    height: 14px;
+    background: var(--paper);
+    border-right: 1.5px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink);
+    translate: -50% 0;
+    rotate: 45deg;
+  }
+
+  .bubbles :global(.bubble.is-out) {
+    opacity: 0;
+  }
+
+  @keyframes bubble-in {
+    from {
+      scale: 0.6;
+      opacity: 0;
+    }
+  }
+
+  .topbar {
+    position: absolute;
+    inset: var(--space-4) var(--gutter) auto;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .brand {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.45em 1em 0.45em 0.7em;
+    font-family: var(--font-display);
+    font-weight: 600;
+    text-decoration: none;
+    background: var(--paper);
+    border: var(--outline);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--pop-sm);
+  }
+
+  .brand svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+
+  .say-hi {
+    justify-self: end;
+    white-space: nowrap;
+  }
+
+  .progress {
+    position: relative;
+    width: min(46vw, 36rem);
+    padding: 0.6rem 1.2rem;
+  }
+
+  .progress ol {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .progress ol::before {
+    content: "";
+    position: absolute;
+    left: 0.4rem;
+    right: 0.4rem;
+    top: 50%;
+    border-top: 3px dashed var(--paper);
+    filter: drop-shadow(0 2px 0 var(--ink));
+  }
+
+  .progress a {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    text-decoration: none;
+  }
+
+  .dot {
+    width: 1rem;
+    height: 1rem;
+    background: var(--paper);
+    border: var(--outline);
+    border-radius: 50%;
+    transition:
+      background 0.3s,
+      transform 0.3s var(--ease-bounce);
+  }
+
+  .progress a.is-past .dot {
+    background: var(--sun-500);
+  }
+
+  .progress a:hover .dot,
+  .progress a[aria-current] .dot {
+    transform: scale(1.3);
+  }
+
+  .label {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    padding: 0.15em 0.6em;
+    font-size: var(--text-xs);
+    font-weight: 800;
+    white-space: nowrap;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-pill);
+    opacity: 0;
+    translate: 0 -4px;
+    transition:
+      opacity 0.2s,
+      translate 0.2s;
+  }
+
+  .progress a:hover .label,
+  .progress a:focus-visible .label,
+  .progress a[aria-current] .label {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .walker {
+    --p: 0;
+    position: absolute;
+    top: 50%;
+    left: calc(1.2rem + 0.75rem + (100% - 2.4rem - 1.5rem) * var(--p));
+    translate: -50% -110%;
+    filter: drop-shadow(0 3px 0 var(--ink));
+  }
+
+  /* Panels: only the active station's panel is shown */
+  .panel {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.35s var(--ease-out),
+      translate 0.6s var(--ease-bounce),
+      scale 0.6s var(--ease-bounce),
+      visibility 0s linear 0.35s;
+  }
+
+  .panel.is-active {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 0.35s var(--ease-out),
+      translate 0.6s var(--ease-bounce),
+      scale 0.6s var(--ease-bounce),
+      visibility 0s;
+  }
+
+  /* Intro, over the planet */
+  .intro {
+    position: absolute;
+    top: 11%;
+    left: 50%;
+    width: min(92vw, 52rem);
+    text-align: center;
+    translate: -50% 16px;
+  }
+
+  .intro.is-active {
+    translate: -50% 0;
+  }
+
+  .status {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--paper);
+    text-shadow: 0 1px 8px rgba(43, 34, 56, 0.45);
+  }
+
+  .intro h1 {
+    font-size: clamp(2.6rem, 1.3rem + 4.6vw, 5.2rem);
+    font-weight: 600;
+    line-height: 0.95;
+    letter-spacing: -0.025em;
+    color: var(--paper);
+    text-shadow:
+      0 2px 0 var(--ink),
+      0 10px 30px rgba(43, 34, 56, 0.35);
+    margin-bottom: var(--space-4);
+  }
+
+  .tagline {
+    display: inline-block;
+    padding: 0.7em 1.4em;
+    line-height: 1.4;
+    background: color-mix(in srgb, var(--paper) 82%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--ink) 70%, transparent);
+    border-radius: var(--radius-md);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 10px 30px rgba(43, 34, 56, 0.15);
+  }
+
+  .tagline strong {
+    display: block;
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    font-variation-settings:
+      "SOFT" 100,
+      "WONK" 1;
+  }
+
+  .tagline span {
+    font-style: italic;
+    color: var(--ink-soft);
+  }
+
+  .tagline span {
+    display: inline-block;
+  }
+
+  .tagline span::first-letter {
+    text-transform: uppercase;
+  }
+
+  .hints {
+    position: absolute;
+    left: 50%;
+    bottom: var(--space-5);
+    translate: -50% 0;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+  }
+
+  .hint {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 0.55em 1.2em;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    background: color-mix(in srgb, var(--paper) 85%, transparent);
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius-pill);
+    backdrop-filter: blur(6px);
+  }
+
+  .hint--small {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    padding: 0.3em 0.9em;
+    border: none;
+    background: color-mix(in srgb, var(--ink) 55%, transparent);
+    color: var(--paper);
+  }
+
+  .mouse {
+    position: relative;
+    width: 1.1rem;
+    height: 1.7rem;
+    border: 2.5px solid var(--ink);
+    border-radius: 0.6rem;
+  }
+
+  .mouse span {
+    position: absolute;
+    left: 50%;
+    top: 0.25rem;
+    width: 0.2rem;
+    height: 0.35rem;
+    background: var(--ink);
+    border-radius: 1rem;
+    translate: -50% 0;
+    animation: wheel 1.4s ease-in-out infinite;
+  }
+
+  @keyframes wheel {
+    60% {
+      translate: -50% 0.5rem;
+      opacity: 0;
+    }
+  }
+
+  /* Station cards */
+  .card {
+    position: absolute;
+    top: 50%;
+    width: min(27rem, 36vw);
+    max-height: 72svh;
+    overflow-y: auto;
+    padding: clamp(1.4rem, 2.4vw, 2.1rem);
+    background: color-mix(in srgb, var(--paper) 94%, transparent);
+    border: 1.5px solid var(--ink);
+    border-radius: 22px;
+    box-shadow:
+      0 4px 0 var(--ink),
+      0 24px 50px rgba(43, 34, 56, 0.22);
+    backdrop-filter: blur(10px);
+    scale: 0.96;
+  }
+
+  .card[data-side="left"] {
+    left: var(--gutter);
+    translate: -24px -45%;
+  }
+
+  .card[data-side="right"] {
+    right: var(--gutter);
+    translate: 24px -45%;
+  }
+
+  .card.is-active {
+    scale: 1;
+    translate: 0 -45%;
+  }
+
+  .card:not(.is-active) {
+    pointer-events: none;
+  }
+
+  .place {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    margin-bottom: var(--space-3);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .place::before {
+    content: "";
+    width: 1.6rem;
+    height: 2px;
+    background: var(--accent-500);
+    border-radius: 2px;
+  }
+
+  .card h2 {
+    font-size: clamp(1.7rem, 1.25rem + 1.5vw, 2.5rem);
+    letter-spacing: -0.02em;
+    margin-bottom: var(--space-3);
+  }
+
+  .card h3 {
+    font-size: var(--text-sm);
+    margin: var(--space-4) 0 var(--space-2);
+  }
+
+  .lead,
+  .prose {
+    color: var(--ink-soft);
+  }
+
+  .lead {
+    margin-bottom: var(--space-2);
+  }
+
+  .prose {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.4rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tags li {
+    padding: 0.2em 0.65em;
+    font-size: var(--text-xs);
+    font-weight: 800;
+    background: color-mix(in srgb, var(--accent-300) 55%, var(--paper));
+    border-radius: 0.45rem;
+    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--accent-500) 45%, transparent);
+  }
+
+  .channels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: 0;
+    margin-top: var(--space-4);
+    list-style: none;
+  }
+
+  .crates {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-3);
+    padding: 0;
+    margin-top: var(--space-4);
+    list-style: none;
+  }
+
+  .crate {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    font-weight: 800;
+    font-size: var(--text-sm);
+    background:
+      repeating-linear-gradient(180deg, transparent 0 1.3rem, color-mix(in srgb, var(--soil-500) 35%, transparent) 1.3rem 1.42rem),
+      var(--soil-300);
+    border: 2.5px dashed var(--ink);
+    border-radius: var(--radius-md);
+  }
+
+  .crate-n {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 700;
+    color: var(--paper);
+    -webkit-text-stroke: 2px var(--ink);
+    paint-order: stroke fill;
+  }
+
+  /* ---------- Small screens: cards become bottom sheets ---------- */
+  @media (max-width: 760px) {
+    .topbar {
+      grid-template-columns: auto 1fr auto;
+      inset: var(--space-3) var(--space-3) auto;
+      gap: var(--space-2);
+    }
+
+    .brand span,
+    .progress .label {
+      display: none;
+    }
+
+    .brand {
+      padding: 0.45em;
+    }
+
+    .say-hi {
+      padding: 0.6em 0.8em;
+      font-size: var(--text-xs);
+    }
+
+    .progress a {
+      width: 1.05rem;
+    }
+
+    .progress {
+      width: auto;
+      padding-inline: 0.6rem;
+    }
+
+    .dot {
+      width: 0.8rem;
+      height: 0.8rem;
+      border-width: 2.5px;
+    }
+
+    .walker svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .intro {
+      top: auto;
+      bottom: 7.4rem;
+    }
+
+    .intro h1 {
+      -webkit-text-stroke-width: 2px;
+      text-shadow: 0 4px 0 var(--ink);
+    }
+
+    .hint {
+      font-size: var(--text-sm);
+    }
+
+    .hint--small {
+      font-size: var(--text-xs);
+    }
+
+    .card,
+    .card[data-side] {
+      top: auto;
+      bottom: var(--space-3);
+      left: var(--space-3);
+      right: var(--space-3);
+      width: auto;
+      max-height: 44svh;
+      translate: 0 30px;
+    }
+
+    .card.is-active {
+      translate: 0 0;
+    }
+  }
+</style>

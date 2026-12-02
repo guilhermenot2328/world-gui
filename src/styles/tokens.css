@@ -1,0 +1,72 @@
+/*
+  Guilherme's Farm — design tokens
+  Warm, slightly muted pastels: cartoon, but grown-up. Outlines and text use
+  a deep plum ("ink") instead of pure black, which keeps everything soft.
+*/
+:root {
+  /* ---------- Palette ---------- */
+  --ink: #2b2238;
+  --ink-soft: #5d5470;
+  --paper: #fbf3e4;
+  --paper-2: #f4e4c8;
+
+  --sky-100: #e6f5f8;
+  --sky-300: #a9dbe8;
+  --sky-500: #58b4d3;
+
+  --grass-300: #cfe5a5;
+  --grass-500: #93c47d;
+  --grass-700: #5b8f5a;
+
+  --sun-300: #ffe2a3;
+  --sun-500: #f7c35f;
+
+  --berry-300: #f5bccb;
+  --berry-500: #e0718d;
+
+  --lilac-300: #d4c9ee;
+  --lilac-500: #9b8ad1;
+
+  --soil-300: #efc3a2;
+  --soil-500: #cf8a62;
+
+  /* ---------- Typography ---------- */
+  --font-display: "Fraunces Variable", "Fraunces", Georgia, serif;
+  --font-body: "DM Sans Variable", "DM Sans", system-ui, sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-md: 1.0625rem;
+  --text-lg: clamp(1.15rem, 1rem + 0.6vw, 1.35rem);
+  --text-xl: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+  --text-2xl: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  --text-hero: clamp(2.75rem, 1.6rem + 5.2vw, 5.75rem);
+
+  /* ---------- Shape ---------- */
+  --stroke: 2px;
+  --outline: var(--stroke) solid var(--ink);
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+
+  /* Hard "sticker" shadow instead of blur: reads as cartoon */
+  --pop-sm: 0 2px 0 var(--ink);
+  --pop-md: 0 4px 0 var(--ink);
+  --pop-lg: 0 6px 0 var(--ink), 0 18px 40px rgba(43, 34, 56, 0.18);
+
+  /* ---------- Space ---------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --gutter: clamp(1rem, 4vw, 3rem);
+
+  /* ---------- Motion ---------- */
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
