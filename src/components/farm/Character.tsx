@@ -7,7 +7,7 @@ import { lathe, roundedBox } from "./geo";
 import { C } from "./palette";
 import { journey } from "./state";
 import { orient } from "./planet";
-import { burst, say, tip } from "./fx";
+import { burst, dust, say, tip } from "./fx";
 
 const O = INK.thin;
 const SCALE = 0.86; // ~1.7 units tall: adult proportions, about 4 heads high
@@ -425,10 +425,12 @@ export function Character() {
     stretch: 0,
     nextStretch: 7,
     clicks: 0,
+    lastStep: 1,
   });
   const tmp = useMemo(() => new THREE.Vector3(), []);
   const q = useMemo(() => new THREE.Quaternion(), []);
   const head3 = useMemo(() => new THREE.Vector3(), []);
+  const stepPos = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((state, dt) => {
     const st = s.current;
@@ -485,6 +487,14 @@ export function Character() {
     // Keep each sole level with the ground
     footL.current!.rotation.x = angL - kneeLA;
     footR.current!.rotation.x = angR - kneeRA;
+
+    // A puff of dust each time a foot lands (the swing changes direction)
+    const stepSign = Math.sign(Math.cos(st.phase));
+    if (stepSign !== st.lastStep && w > 0.6 && st.jumpY === 0) {
+      const foot = stepSign > 0 ? footR.current : footL.current;
+      if (foot) dust(foot.getWorldPosition(stepPos), journey.up);
+    }
+    st.lastStep = stepSign;
 
     // Hips drop as the legs open (the stance leg is straight, so the body must come down)
     const stance = Math.max(Math.abs(angL), Math.abs(angR));

@@ -6,6 +6,8 @@ export const C = {
   paper2: "#f4e4c8",
   sky100: "#e6f5f8",
   sky300: "#a9dbe8",
+  /** Window panes (a separate material so they can light up at dusk). */
+  glass: "#a8dae7",
   sky500: "#58b4d3",
   grass300: "#cfe5a5",
   grass500: "#93c47d",

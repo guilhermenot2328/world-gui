@@ -5,6 +5,7 @@ import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Outlines } from "@react-three/drei";
 import { C } from "./palette";
 import {
+  LAKE,
   PATH_WIDTH,
   RP,
   WATER,
@@ -130,18 +131,115 @@ const atmosphereShader = {
   `,
 };
 
+/**
+ * The lake: toon water with drifting sun glints, a band of foam that laps at
+ * the shore, and a deeper tint away from the edge.
+ */
 function Water() {
-  const mat = useMemo(() => {
+  const { material, uniforms } = useMemo(() => {
     const m = toon(C.water).clone();
     m.transparent = true;
     m.opacity = 0.92;
-    return m;
+    const uniforms = { uTime: { value: 0 } };
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = uniforms.uTime;
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vWPos;")
+        .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform float uTime;\nvarying vec3 vWPos;")
+        .replace(
+          "#include <opaque_fragment>",
+          `// Sun glints: crossing waves that only peak in small, moving sparkles
+           vec3 p = vWPos * 3.6;
+           float g1 = sin(p.x + uTime * 0.9) * sin(p.z * 1.13 - uTime * 0.7) * sin(p.y * 0.91 + uTime * 0.5 + p.x * 0.4);
+           vec3 q = vWPos * 6.2 + 7.0;
+           float g2 = sin(q.y - uTime * 1.1) * sin(q.x * 0.87 + uTime * 0.8) * sin(q.z * 1.21 + uTime * 0.6);
+           float glint = smoothstep(0.87, 0.98, g1) + smoothstep(0.9, 0.99, g2) * 0.7;
+           outgoingLight += vec3(1.0, 0.98, 0.9) * glint * 1.1;
+           #include <opaque_fragment>`,
+        );
+    };
+    return { material: m, uniforms };
   }, []);
+  const foam = useMemo(shoreFoam, []);
+  useFrame((state) => {
+    uniforms.uTime.value = state.clock.elapsedTime;
+    foam.material.uniforms.uTime.value = state.clock.elapsedTime;
+  });
   return (
-    <mesh material={mat} receiveShadow>
-      <sphereGeometry args={[WATER, 96, 64]} />
-    </mesh>
+    <>
+      <mesh material={material} receiveShadow>
+        <sphereGeometry args={[WATER, 128, 96]} />
+      </mesh>
+      <mesh geometry={foam.geometry} material={foam.material} renderOrder={2} />
+    </>
   );
+}
+
+/** A ribbon of foam that follows the lake shore and laps in and out. */
+function shoreFoam() {
+  const N = 160;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  const ref = Math.abs(LAKE.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  const a = new THREE.Vector3().crossVectors(LAKE, ref).normalize();
+  const b = new THREE.Vector3().crossVectors(LAKE, a).normalize();
+  const d = new THREE.Vector3();
+  for (let i = 0; i <= N; i++) {
+    const t = (i / N) * Math.PI * 2;
+    // March out from the middle of the lake until the ground rises above the water
+    let shore = 2;
+    for (let r = 1; r < 9; r += 0.05) {
+      d.copy(LAKE).multiplyScalar(RP).addScaledVector(a, Math.cos(t) * r).addScaledVector(b, Math.sin(t) * r).normalize();
+      if (RP + heightAt(d) > WATER + 0.02) {
+        shore = r;
+        break;
+      }
+    }
+    for (const [k, off] of [
+      [0, -0.55],
+      [1, 0.05],
+    ] as const) {
+      d.copy(LAKE).multiplyScalar(RP).addScaledVector(a, Math.cos(t) * (shore + off)).addScaledVector(b, Math.sin(t) * (shore + off)).normalize();
+      d.multiplyScalar(WATER + 0.025);
+      pos.push(d.x, d.y, d.z);
+      uv.push(i / N, k);
+    }
+    if (i < N) {
+      const j = i * 2;
+      index.push(j, j + 2, j + 1, j + 1, j + 2, j + 3);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setIndex(index);
+  const material = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        // The foam edge washes up and back; broken into scallops along the shore
+        float wash = 0.55 + 0.25 * sin(uTime * 1.2 + vUv.x * 18.0) + 0.1 * sin(uTime * 0.7 - vUv.x * 47.0);
+        float band = smoothstep(wash - 0.28, wash, vUv.y) * (1.0 - smoothstep(0.92, 1.0, vUv.y));
+        float scallop = 0.75 + 0.25 * sin(vUv.x * 260.0 + uTime * 0.8);
+        float a = band * scallop * 0.75;
+        if (a < 0.02) discard;
+        gl_FragColor = vec4(vec3(1.0), a);
+      }
+    `,
+  });
+  return { geometry, material };
 }
 
 export function Ground() {
@@ -275,11 +373,12 @@ const TREE_TYPES: { kind: "round" | "pine" | "candy" | "fruit"; canopy: string }
 function useGrassMaterial() {
   return useMemo(() => {
     const m = new THREE.MeshToonMaterial({ color: "#ffffff", gradientMap: toon(C.grass500).gradientMap, side: THREE.DoubleSide });
-    const uniforms = { uTime: { value: 0 } };
+    const uniforms = { uTime: { value: 0 }, uPlayer: { value: new THREE.Vector3() } };
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = uniforms.uTime;
+      shader.uniforms.uPlayer = uniforms.uPlayer;
       shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", "#include <common>\nuniform float uTime;")
+        .replace("#include <common>", "#include <common>\nuniform float uTime;\nuniform vec3 uPlayer;")
         .replace(
           "#include <begin_vertex>",
           `#include <begin_vertex>
@@ -289,7 +388,22 @@ function useGrassMaterial() {
              float seed = 0.0;
            #endif
            transformed.x += sin(uTime * 1.8 + seed) * 0.12 * position.y;
-           transformed.z += cos(uTime * 1.3 + seed) * 0.06 * position.y;`,
+           transformed.z += cos(uTime * 1.3 + seed) * 0.06 * position.y;
+           #ifdef USE_INSTANCING
+             // Blades lean away from Guilherme's feet as he walks through
+             vec3 baseW = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+             vec3 upW = normalize(baseW);
+             vec3 away = baseW - uPlayer;
+             away -= upW * dot(away, upW);
+             float dist = length(away);
+             float bend = 1.0 - smoothstep(0.15, 0.9, dist);
+             if (bend > 0.0) {
+               vec3 dirL = inverse(mat3(instanceMatrix)) * (away / max(dist, 1e-3));
+               vec2 push = normalize(dirL.xz + vec2(1e-4));
+               transformed.xz += push * bend * position.y * 1.5;
+               transformed.y *= 1.0 - bend * 0.35;
+             }
+           #endif`,
         );
     };
     return { material: m, uniforms };
@@ -329,6 +443,7 @@ export function Vegetation() {
   const headMat = useMemo(() => toon("#ffffff"), []);
   useFrame((state) => {
     grass.uniforms.uTime.value = state.clock.elapsedTime;
+    grass.uniforms.uPlayer.value.copy(journey.pos);
   });
 
   return (

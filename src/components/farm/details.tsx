@@ -12,6 +12,7 @@ import { Interactive } from "./Interactive";
 import { say } from "./fx";
 import { C } from "./palette";
 import { layout } from "./layout";
+import { lanternGlass } from "./daylight";
 import {
   LAKE,
   RP,
@@ -110,7 +111,7 @@ function cottageKit(wall: string, roof: string) {
   g.translate(0, 0, -0.65);
   k.add(roof, g, mat([0, 1.0, 0]));
   k.box(C.woodDark, [0.3, 0.55, 0.05], [0.25, 0.3, 0.56], undefined, 0.02);
-  k.box(C.sky300, [0.28, 0.26, 0.05], [-0.3, 0.6, 0.56], undefined, 0.02);
+  k.box(C.glass, [0.28, 0.26, 0.05], [-0.3, 0.6, 0.56], undefined, 0.02);
   k.box(C.stone, [0.22, 0.5, 0.22], [-0.4, 1.55, -0.2], undefined, 0.03);
   return k;
 }
@@ -141,7 +142,6 @@ export function Scatter() {
       lampGeo: new THREE.BoxGeometry(0.12, 0.2, 0.12),
     };
   }, []);
-  const lampMat = useMemo(() => new THREE.MeshBasicMaterial({ color: C.glow }), []);
 
   return (
     <group>
@@ -154,7 +154,7 @@ export function Scatter() {
         <KitInstances key={i} kit={k} matrices={data.cottages[i]} />
       ))}
       <KitInstances kit={data.kits.lantern} matrices={data.lanterns} outline={INK.thin} shadow={false} />
-      <Instances geometry={data.lampGeo} material={lampMat} matrices={data.lamps} outline={INK.thin} shadow={false} />
+      <Instances geometry={data.lampGeo} material={lanternGlass} matrices={data.lamps} outline={INK.thin} shadow={false} />
     </group>
   );
 }
@@ -306,6 +306,29 @@ export function LakeLife({ shoreToward }: { shoreToward: THREE.Vector3 }) {
 
   const boatRef = useRef<THREE.Group>(null);
   const rock = useRef({ v: 0, a: 0 });
+
+  // Ripples: rings that open and fade around the boat and a few lily pads
+  const ripples = useMemo(() => {
+    const geo = new THREE.RingGeometry(0.92, 1, 48).rotateX(-Math.PI / 2);
+    const anchors = [setup.boatDir, setup.boatDir, ...setup.pads.slice(0, 6).map((m) => new THREE.Vector3().setFromMatrixPosition(m).normalize())];
+    return anchors.map((dir, i) => ({
+      dir,
+      boat: i < 2,
+      phase: i * 0.37,
+      mesh: new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, depthWrite: false })),
+    }));
+  }, [setup]);
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    for (const r of ripples) {
+      const k = (t * (r.boat ? 0.45 : 0.3) + r.phase) % 1;
+      r.mesh.position.copy(r.dir).multiplyScalar(WATER + 0.03);
+      r.mesh.quaternion.copy(orient(r.dir, setup.toLake));
+      r.mesh.scale.setScalar(r.boat ? 0.9 + k * 1.8 : 0.3 + k * 0.9);
+      (r.mesh.material as THREE.MeshBasicMaterial).opacity = (1 - k) ** 1.6 * (r.boat ? 0.55 : 0.4);
+    }
+  });
+
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
     const b = boatRef.current;
@@ -337,6 +360,9 @@ export function LakeLife({ shoreToward }: { shoreToward: THREE.Vector3 }) {
           <KitView kit={boat} />
         </Interactive>
       </group>
+      {ripples.map((r, i) => (
+        <primitive key={i} object={r.mesh} renderOrder={3} />
+      ))}
       <Instances geometry={padGeo} material={toon(C.moss)} matrices={setup.pads} outline={INK.thin} shadow={false} />
       <Instances geometry={flowerGeo} material={toon(C.berry300)} matrices={setup.flowers} outline={INK.thin} shadow={false} />
     </group>

@@ -13,6 +13,7 @@ readable, accessible and indexable.
 - [Astro](https://astro.build) with React islands
 - [three.js](https://threejs.org) via [@react-three/fiber](https://r3f.docs.pmnd.rs) and drei
 - [Lenis](https://lenis.darkroom.engineering) for smooth scrolling
+- [postprocessing](https://github.com/pmndrs/postprocessing) for bloom and vignette
 - Fraunces and DM Sans (Fontsource)
 
 Every model is built in code (no external assets): see `src/components/farm/`.
@@ -25,6 +26,7 @@ Every model is built in code (no external assets): see `src/components/farm/`.
 | `Experience.tsx` | Canvas, scroll → journey, camera and sun |
 | `Character.tsx` | Guilherme: model, walk cycle, idle and click reactions |
 | `journey.ts` | Stations, scroll mapping and camera framings |
+| `daylight.ts` | The day passing along the trail: sky, sun, glowing lanterns and windows |
 
 ## Develop
 

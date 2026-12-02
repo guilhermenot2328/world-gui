@@ -1,7 +1,8 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { drainBursts } from "./fx";
+import { drainBursts, drainDust } from "./fx";
+import { daylight } from "./daylight";
 import { toon } from "./toon";
 import { journey } from "./state";
 import { C } from "./palette";
@@ -72,6 +73,55 @@ export function Bursts() {
   return <instancedMesh ref={mesh} args={[geo, toon("#ffffff"), MAX]} frustumCulled={false} />;
 }
 
+
+/* ---------- Dust: soft puffs where Guilherme's feet land ---------- */
+
+const DUST = 36;
+
+export function Dust() {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const geo = useMemo(() => new THREE.IcosahedronGeometry(0.05, 1), []);
+  const parts = useMemo(() => Array.from({ length: DUST }, () => ({ life: 0, pos: new THREE.Vector3(), vel: new THREE.Vector3(), size: 1 })), []);
+  const cursor = useRef(0);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const side = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame((_, dt) => {
+    const m = mesh.current;
+    if (!m) return;
+    for (const puff of drainDust()) {
+      for (let i = 0; i < 3; i++) {
+        const p = parts[cursor.current];
+        cursor.current = (cursor.current + 1) % DUST;
+        p.life = 1;
+        p.size = 0.7 + Math.random() * 0.6;
+        side.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
+        side.addScaledVector(puff.up, -side.dot(puff.up)).normalize();
+        p.pos.copy(puff.point).addScaledVector(side, 0.05);
+        p.vel.copy(side).multiplyScalar(0.35 + Math.random() * 0.3).addScaledVector(puff.up, 0.25 + Math.random() * 0.2);
+      }
+    }
+    let alive = 0;
+    parts.forEach((p, i) => {
+      if (p.life > 0) {
+        alive++;
+        p.life -= dt * 1.5;
+        p.vel.multiplyScalar(1 - 3 * dt);
+        p.pos.addScaledVector(p.vel, dt);
+        const k = 1 - Math.max(0, p.life);
+        dummy.position.copy(p.pos);
+        dummy.scale.setScalar(Math.max(0, p.size * (0.5 + k * 1.3) * Math.sin(Math.max(0, p.life) * Math.PI)));
+      } else dummy.scale.setScalar(0);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+    m.visible = alive > 0;
+  });
+
+  return <instancedMesh ref={mesh} args={[geo, toon("#efdcbd"), DUST]} frustumCulled={false} />;
+}
+
 /**
  * Ambient life around Guilherme: drifting petals in the breeze and, near the
  * flowers, a few fluttering butterflies. Recycled around the camera's focus.
@@ -86,9 +136,38 @@ export function Ambient() {
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const colorsSet = useRef(false);
   const v = useMemo(() => ({ p: new THREE.Vector3() }), []);
+  const scare = useRef(0);
+  const fireflies = useRef<THREE.InstancedMesh>(null);
+  const FLIES = 28;
+  const flyGeo = useMemo(() => new THREE.SphereGeometry(0.035, 6, 4), []);
+  const flyMat = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color("#fff1a0").multiplyScalar(2.6), toneMapped: false }), []);
+  const flySeeds = useMemo(() => Array.from({ length: FLIES }, () => ({ x: Math.random() * 2 - 1, z: Math.random() * 2 - 1, y: Math.random(), s: Math.random() * 10 })), []);
 
-  useFrame((state) => {
+  useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
+    // Butterflies take off and keep their distance while Guilherme walks, then settle back
+    scare.current = THREE.MathUtils.damp(scare.current, Math.abs(journey.speed) > 0.3 ? 1 : 0, Math.abs(journey.speed) > 0.3 ? 3 : 0.6, dt);
+
+    // Fireflies wake up at dusk
+    const ff = fireflies.current;
+    if (ff) {
+      const glow = THREE.MathUtils.smoothstep(daylight.night, 0.3, 0.9) * (1 - journey.macro);
+      ff.visible = glow > 0.02;
+      if (ff.visible) {
+        flySeeds.forEach((f, i) => {
+          v.p.copy(journey.pos)
+            .addScaledVector(journey.right, f.x * 7 + Math.sin(t * 0.4 + f.s) * 0.8)
+            .addScaledVector(journey.forward, f.z * 6 + 2 + Math.cos(t * 0.3 + f.s) * 0.8)
+            .addScaledVector(journey.up, 0.4 + f.y * 1.8 + Math.sin(t * 0.9 + f.s) * 0.25);
+          dummy.position.copy(v.p);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.setScalar(glow * (0.55 + 0.45 * Math.sin(t * (2 + f.s * 0.3) + f.s * 7)) ** 2 * 1.4);
+          dummy.updateMatrix();
+          ff.setMatrixAt(i, dummy.matrix);
+        });
+        ff.instanceMatrix.needsUpdate = true;
+      }
+    }
     const m = petals.current;
     if (!m) return;
     const show = 1 - journey.macro;
@@ -116,16 +195,17 @@ export function Ambient() {
 
     // Butterflies: figure-of-eight loops around spots near the trail
     flies.current?.children.forEach((b, i) => {
-      const a = t * (0.7 + i * 0.13) + i * 2;
-      const r = 2.5 + i * 0.6;
+      const sc = scare.current;
+      const a = t * (0.7 + i * 0.13) * (1 + sc * 0.8) + i * 2;
+      const r = 2.5 + i * 0.6 + sc * 2.5;
       v.p.copy(journey.pos)
-        .addScaledVector(journey.right, Math.sin(a) * r + (i % 2 ? 3 : -3))
-        .addScaledVector(journey.forward, Math.sin(a * 2) * 1.6 + 2 + i)
-        .addScaledVector(journey.up, 0.8 + Math.sin(a * 3) * 0.3 + i * 0.15);
+        .addScaledVector(journey.right, Math.sin(a) * r + (i % 2 ? 3 : -3) * (1 + sc * 0.8))
+        .addScaledVector(journey.forward, Math.sin(a * 2) * 1.6 + 2 + i + sc * 2)
+        .addScaledVector(journey.up, 0.8 + Math.sin(a * 3) * 0.3 + i * 0.15 + sc * (1.6 + i * 0.3));
       b.position.copy(v.p);
       b.up.copy(journey.up);
       b.lookAt(v.p.clone().add(journey.forward));
-      const flap = Math.sin(t * 18 + i) * 0.9;
+      const flap = Math.sin(t * (18 + scare.current * 10) + i) * 0.9;
       const wings = b.children[0];
       wings.children[0].rotation.y = flap;
       wings.children[1].rotation.y = -flap;
@@ -144,6 +224,7 @@ export function Ambient() {
   return (
     <>
       <instancedMesh ref={petals} args={[geo, mat, COUNT]} frustumCulled={false} />
+      <instancedMesh ref={fireflies} args={[flyGeo, flyMat, FLIES]} frustumCulled={false} />
       <group ref={flies}>
         {[C.sun500, C.berry300, C.lilac300, C.sky300].map((col, i) => (
           <group key={i}>

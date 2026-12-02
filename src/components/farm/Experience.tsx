@@ -3,11 +3,16 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { World } from "./World";
 import { Character } from "./Character";
-import { Ambient, Bursts } from "./Particles";
+import { Ambient, Bursts, Dust } from "./Particles";
 import { LAST, SHOTS, STATIONS, WALK, journeyPosition, scrollProgress, smoothstep, type Shot } from "./journey";
 import { journey, prefersReducedMotion, reportProgress } from "./state";
-import { LANDMARKS, PLACES, RP, TRAIL_LENGTH, heightAt, spotTransform, trail, trailFrame } from "./planet";
+import { LAKE, LANDMARKS, PLACES, RP, TRAIL_LENGTH, heightAt, spotTransform, trail, trailFrame } from "./planet";
 import { layout } from "./layout";
+import { daylightAt, updateGlow, windowGlow } from "./daylight";
+import { SkyBackdrop } from "./Sky";
+import { toon } from "./toon";
+import { C } from "./palette";
+import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 
 const STATION_U = STATIONS.map((id) => trail.stationU[id]);
 
@@ -227,14 +232,27 @@ function CameraRig() {
 
 function Sun() {
   const light = useRef<THREE.DirectionalLight>(null);
+  const fill = useRef<THREE.AmbientLight>(null);
+  const glass = useMemo(() => toon(C.glass), []);
   const v = useMemo(() => ({ macroL: new THREE.Vector3(), followL: new THREE.Vector3(), L: new THREE.Vector3(), focus: new THREE.Vector3(), camRight: new THREE.Vector3() }), []);
   useFrame(({ camera }) => {
     const l = light.current;
     if (!l) return;
+    // The time of day follows the walk
+    const day = daylightAt(journey.position);
+    l.color.copy(day.sun);
+    l.intensity = day.sunIntensity;
+    if (fill.current) {
+      fill.current.color.copy(day.fill);
+      fill.current.intensity = day.fillIntensity;
+    }
+    glass.emissive.copy(windowGlow).multiplyScalar(THREE.MathUtils.smoothstep(day.night, 0.1, 0.75) * 1.15);
+    updateGlow(day.night);
+
     const e = 1 - journey.macro;
     v.camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
     v.macroL.copy(camera.position).normalize().multiplyScalar(0.8).addScaledVector(camera.up, 0.55).addScaledVector(v.camRight, 0.45).normalize();
-    v.followL.copy(journey.up).addScaledVector(journey.right, 0.55).addScaledVector(journey.forward, -0.35).normalize();
+    v.followL.copy(journey.up).multiplyScalar(day.elevation).addScaledVector(journey.right, 0.55).addScaledVector(journey.forward, -0.35).normalize();
     v.L.copy(v.macroL).lerp(v.followL, e).normalize();
     v.focus.set(0, 0, 0).lerp(journey.pos, e);
     l.position.copy(v.focus).addScaledVector(v.L, 40);
@@ -253,7 +271,7 @@ function Sun() {
   return (
     <>
       {/* Cool lavender fill + warm sun: shadows turn violet, lit faces turn golden */}
-      <ambientLight intensity={1.3} color="#dcd2ff" />
+      <ambientLight ref={fill} intensity={1.3} color="#dcd2ff" />
       <directionalLight
         ref={light}
         intensity={2.75}
@@ -301,9 +319,9 @@ export default function Experience() {
         shadows="percentage"
         dpr={[1, 1.75]}
         camera={{ fov: 30, position: [0, 30, 150], near: 0.1, far: 400 }}
-        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+        gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }}
         onCreated={(state) => {
-          if (import.meta.env.DEV) Object.assign(window, { __r3f: state, __layout: layout, __spots: { LANDMARKS, PLACES, spotTransform } });
+          if (import.meta.env.DEV) Object.assign(window, { __r3f: state, __layout: layout, __spots: { LAKE, LANDMARKS, PLACES, spotTransform } });
           reportProgress(0.3, "Shaping the planet");
           // Give the loader a frame to paint before the heavy world build
           requestAnimationFrame(() => requestAnimationFrame(() => setStage(1)));
@@ -312,16 +330,23 @@ export default function Experience() {
         <JourneyDriver />
         <CameraRig />
         <Sun />
+        <SkyBackdrop />
         {stage >= 1 && (
           <>
             <World />
             <Character />
             <Bursts />
+            <Dust />
             <Ambient />
             <Ready />
             <StageDone onDone={() => setStage(2)} />
           </>
         )}
+        {/* Only very bright things bloom (lanterns, lit windows, the drive-in screen, the sun); a soft vignette frames the view */}
+        <EffectComposer multisampling={4}>
+          <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.25} intensity={0.85} radius={0.7} />
+          <Vignette offset={0.3} darkness={0.42} />
+        </EffectComposer>
       </Canvas>
     </div>
   );

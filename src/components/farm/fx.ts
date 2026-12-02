@@ -33,3 +33,17 @@ export function burst(point: THREE.Vector3, colors: string[] = ["#ffe2a3", "#f5b
 export function drainBursts() {
   return queue.splice(0, queue.length);
 }
+
+/* ---------- Dust kicked up by footsteps ---------- */
+
+export type Puff = { point: THREE.Vector3; up: THREE.Vector3 };
+const puffs: Puff[] = [];
+
+/** A small puff of dust where a foot lands. */
+export function dust(point: THREE.Vector3, up: THREE.Vector3) {
+  if (puffs.length < 12) puffs.push({ point: point.clone(), up: up.clone() });
+}
+
+export function drainDust() {
+  return puffs.splice(0, puffs.length);
+}

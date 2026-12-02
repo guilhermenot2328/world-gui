@@ -10,6 +10,7 @@ const sayAbove = (e: ThreeEvent<MouseEvent>, text: string, h = 1.2) =>
 import { Kit, blob, lathe, mat, prism, pumpkin, roundedBox, taperedTube } from "./geo";
 import { INK, KitView, M, labelTexture, toon } from "./toon";
 import { C } from "./palette";
+import { lanternGlass } from "./daylight";
 import { LANDMARKS, rng, spotTransform, trail, type Spot } from "./planet";
 
 /** Stands its children on the planet at a trail spot, facing the trail. */
@@ -104,7 +105,7 @@ function farmhouseKit() {
   k.cyl("#e0557a", 0.1, 0.1, D + 0.6, [0, 0.3 + H + roofH + 0.02, 0], [Math.PI / 2, 0, 0], 10);
   // Round attic window on the gable
   k.add(C.woodLight, new THREE.TorusGeometry(0.28, 0.06, 8, 20), mat([0, 0.3 + H + 0.62, D / 2 + 0.27]));
-  k.cyl(C.sky300, 0.26, 0.26, 0.04, [0, 0.3 + H + 0.62, D / 2 + 0.25], [Math.PI / 2, 0, 0], 20);
+  k.cyl(C.glass, 0.26, 0.26, 0.04, [0, 0.3 + H + 0.62, D / 2 + 0.25], [Math.PI / 2, 0, 0], 20);
   // Door, frame, step
   k.box(C.woodLight, [0.95, 1.5, 0.08], [0, 0.3 + 0.78, D / 2 + 0.02], undefined, 0.03);
   // Dark doorway behind the door (the door itself is animated, see Farmhouse)
@@ -115,7 +116,7 @@ function farmhouseKit() {
     const wx = x * 1.05;
     const wy = 1.35;
     k.box(C.woodLight, [0.72, 0.72, 0.06], [wx, wy, D / 2 + 0.02], undefined, 0.02);
-    k.box(C.sky300, [0.58, 0.58, 0.06], [wx, wy, D / 2 + 0.04], undefined, 0.02);
+    k.box(C.glass, [0.58, 0.58, 0.06], [wx, wy, D / 2 + 0.04], undefined, 0.02);
     k.box(C.paper, [0.04, 0.58, 0.03], [wx, wy, D / 2 + 0.08], undefined, 0);
     k.box(C.paper, [0.58, 0.04, 0.03], [wx, wy, D / 2 + 0.08], undefined, 0);
     for (const s of [-1, 1]) k.box(C.lilac500, [0.22, 0.7, 0.05], [wx + s * 0.48, wy, D / 2 + 0.05], undefined, 0.02);
@@ -126,7 +127,7 @@ function farmhouseKit() {
   // Side windows
   for (const s of [-1, 1]) {
     k.box(C.woodLight, [0.06, 0.66, 0.66], [s * (W / 2 + 0.02), 1.4, 0], undefined, 0.02);
-    k.box(C.sky300, [0.06, 0.52, 0.52], [s * (W / 2 + 0.04), 1.4, 0], undefined, 0.02);
+    k.box(C.glass, [0.06, 0.52, 0.52], [s * (W / 2 + 0.04), 1.4, 0], undefined, 0.02);
   }
   // Porch: deck, posts, railing, awning
   k.box(C.wood, [W + 0.4, 0.14, 1.1], [0, 0.32, D / 2 + 0.75], undefined, 0.04);
@@ -297,8 +298,8 @@ function windmillKit() {
   k.sphere(C.sun500, 0.12, [0, 4.9, 0], 1, 10);
   // Door and windows facing the trail
   k.box(C.wood, [0.6, 1.0, 0.1], [0, 0.6, 1.08], [0.08, 0, 0], 0.04);
-  k.box(C.sky300, [0.32, 0.42, 0.08], [0, 3.0, 0.88], [0.12, 0, 0], 0.03);
-  k.box(C.sky300, [0.32, 0.42, 0.08], [0, 1.9, 1.0], [0.1, 0, 0], 0.03);
+  k.box(C.glass, [0.32, 0.42, 0.08], [0, 3.0, 0.88], [0.12, 0, 0], 0.03);
+  k.box(C.glass, [0.32, 0.42, 0.08], [0, 1.9, 1.0], [0.1, 0, 0], 0.03);
   return k;
 }
 
@@ -566,7 +567,7 @@ const screenShader = {
         col = mix(col, vec3(0.95, 0.4, 0.55), smoothstep(0.1, 0.095, length(p - b)));
         col = mix(col, vec3(0.16, 0.13, 0.25), step(vUv.y, 0.12));
       }
-      gl_FragColor = vec4(col, 1.0);
+      gl_FragColor = vec4(col * 1.22, 1.0);
     }
   `,
 };
@@ -771,14 +772,18 @@ export function LampPost() {
     k.cone(C.ink, 0.18, 0.15, [0.36, 2.05, 0], undefined, 10);
     return k;
   }, []);
-  const bulb = useMemo(() => new THREE.MeshBasicMaterial({ color: C.glow }), []);
+  const bulb = useMemo(() => new THREE.MeshBasicMaterial({ color: C.glow, toneMapped: false }), []);
+  const off = useMemo(() => new THREE.Color(C.stoneDark), []);
   const on = useRef(true);
+  // Glows like the trail lanterns: brighter as the evening comes
+  useFrame(() => {
+    bulb.color.copy(on.current ? lanternGlass.color : off);
+  });
   return (
     <Interactive
       label="Lamp · switch it"
       onHit={() => {
         on.current = !on.current;
-        bulb.color.set(on.current ? C.glow : C.stoneDark);
       }}
     >
       <KitView kit={kit} />

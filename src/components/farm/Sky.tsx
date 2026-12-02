@@ -5,6 +5,7 @@ import { Kit, blob, mat } from "./geo";
 import { INK, KitInstances, KitView } from "./toon";
 import { C } from "./palette";
 import { RP, orient, randomDir, rng } from "./planet";
+import { daylight } from "./daylight";
 
 /** A round puffball cloud: it reads well from any angle, which matters on a tiny planet. */
 function cloudKit(seed: number) {
@@ -74,5 +75,76 @@ export function Moon() {
     <group ref={ref}>
       <KitView kit={kit} outline={INK.bold} shadow={false} />
     </group>
+  );
+}
+
+/* ---------- The sky: a full-screen gradient behind everything ---------- */
+
+const skyShader = {
+  uniforms: {
+    uTop: { value: new THREE.Color() },
+    uMid: { value: new THREE.Color() },
+    uLow: { value: new THREE.Color() },
+    uHorizon: { value: new THREE.Color() },
+    uSunGlow: { value: new THREE.Color() },
+    uSunY: { value: 0.8 },
+    uAspect: { value: 1 },
+    uStars: { value: 0 },
+    uTime: { value: 0 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = position.xy * 0.5 + 0.5;
+      gl_Position = vec4(position.xy, 0.9999, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform vec3 uTop, uMid, uLow, uHorizon, uSunGlow;
+    uniform float uSunY, uAspect, uStars, uTime;
+    varying vec2 vUv;
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    void main() {
+      float y = vUv.y;
+      // Same bands as the page's CSS sky: horizon -> low -> mid -> top
+      vec3 col = mix(uHorizon, uLow, smoothstep(0.0, 0.22, y));
+      col = mix(col, uMid, smoothstep(0.22, 0.58, y));
+      col = mix(col, uTop, smoothstep(0.58, 1.0, y));
+      // A soft sun: bright core, wide warm halo; it sinks and warms through the day
+      vec2 sp = vec2(0.82, uSunY);
+      vec2 d = (vUv - sp) * vec2(uAspect, 1.0);
+      float r = length(d);
+      col = mix(col, uSunGlow, smoothstep(0.42, 0.0, r) * 0.55);
+      col = mix(col, uSunGlow * 1.18, smoothstep(0.075, 0.06, r));
+      // Stars at dusk, twinkling, only high in the sky
+      vec2 cell = floor(vUv * vec2(uAspect, 1.0) * 70.0);
+      float h = hash(cell);
+      vec2 f = fract(vUv * vec2(uAspect, 1.0) * 70.0) - 0.5;
+      float star = step(0.965, h) * smoothstep(0.12, 0.0, length(f + (vec2(hash(cell + 3.1), hash(cell + 7.7)) - 0.5) * 0.6));
+      star *= 0.6 + 0.4 * sin(uTime * (1.5 + h * 3.0) + h * 40.0);
+      col += vec3(1.0, 0.96, 0.88) * star * uStars * smoothstep(0.35, 0.8, y) * (1.0 - smoothstep(0.1, 0.0, r));
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+};
+
+export function SkyBackdrop() {
+  const material = useMemo(() => new THREE.ShaderMaterial({ ...skyShader, uniforms: THREE.UniformsUtils.clone(skyShader.uniforms), depthWrite: false, depthTest: false }), []);
+  useFrame((state) => {
+    const u = material.uniforms;
+    u.uTop.value.copy(daylight.top);
+    u.uMid.value.copy(daylight.mid);
+    u.uLow.value.copy(daylight.low);
+    u.uHorizon.value.copy(daylight.horizon);
+    u.uSunGlow.value.copy(daylight.sunGlow);
+    u.uSunY.value = daylight.sunY;
+    u.uStars.value = THREE.MathUtils.smoothstep(daylight.night, 0.35, 1);
+    u.uAspect.value = state.size.width / Math.max(1, state.size.height);
+    u.uTime.value = state.clock.elapsedTime;
+  });
+  return (
+    <mesh material={material} frustumCulled={false} renderOrder={-1000}>
+      <planeGeometry args={[2, 2]} />
+    </mesh>
   );
 }
