@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { Kit, blob, mat } from "./geo";
+import { Kit, blob, mat, roundedBox } from "./geo";
 import { INK, KitInstances, KitView, toonGradient } from "./toon";
 import { C } from "./palette";
 import { RP, orient, randomDir, rng } from "./planet";
@@ -237,5 +237,83 @@ export function SkyBackdrop() {
     <mesh material={material} frustumCulled={false} renderOrder={-1000}>
       <planeGeometry args={[2, 2]} />
     </mesh>
+  );
+}
+
+/* ---------- Hot air balloons drifting around the planet ---------- */
+
+function balloonKit(a: string, b: string, seed: number) {
+  const k = new Kit();
+  const profile = [
+    [0.18, 0],
+    [0.3, 0.1],
+    [0.62, 0.45],
+    [0.98, 1.1],
+    [1.08, 1.6],
+    [0.95, 2.15],
+    [0.55, 2.5],
+    [0, 2.6],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  // Gores in two alternating colours
+  const GORES = 10;
+  for (let i = 0; i < GORES; i++) {
+    k.add(i % 2 ? a : b, new THREE.LatheGeometry(profile, 4, (i / GORES) * Math.PI * 2, (Math.PI * 2) / GORES));
+  }
+  k.add(C.paper, new THREE.TorusGeometry(0.19, 0.035, 6, 16), mat([0, 0.02, 0], [Math.PI / 2, 0, 0]));
+  // Wicker basket and ropes
+  k.add(C.woodLight, roundedBox(0.46, 0.34, 0.46, 0.06), mat([0, -0.72, 0]));
+  k.add(C.wood, roundedBox(0.5, 0.06, 0.5, 0.03), mat([0, -0.55, 0]));
+  for (const [x, z] of [
+    [0.2, 0.2],
+    [-0.2, 0.2],
+    [0.2, -0.2],
+    [-0.2, -0.2],
+  ]) {
+    const from = new THREE.Vector3(x, -0.55, z);
+    const to = new THREE.Vector3(x * 0.85, 0.02, z * 0.85);
+    const len = from.distanceTo(to);
+    const mid = from.clone().add(to).multiplyScalar(0.5);
+    // Lay the cylinder along +Z first, then aim it from the basket to the envelope
+    const g = new THREE.CylinderGeometry(0.012, 0.012, len, 4).rotateX(Math.PI / 2);
+    g.lookAt(to.clone().sub(from));
+    k.add(C.ink, g, mat([mid.x, mid.y, mid.z]));
+  }
+  // A few sandbags hanging off the rim
+  const r = rng(seed);
+  for (let i = 0; i < 3; i++) k.sphere(C.soil300, 0.06, [0.25, -0.62 - r() * 0.05, -0.15 + i * 0.15], [1, 1.3, 1], 8);
+  return k;
+}
+
+export function Balloons() {
+  const group = useRef<THREE.Group>(null);
+  const items = useMemo(() => {
+    const kits = [balloonKit(C.berry500, C.sun300, 1), balloonKit(C.sky500, C.paper, 2), balloonKit(C.lilac500, C.peach, 3)];
+    const dirs = [new THREE.Vector3(0.6, 0.55, 0.58), new THREE.Vector3(-0.7, 0.15, 0.7), new THREE.Vector3(0.1, -0.45, -0.89)];
+    return kits.map((kit, i) => {
+      const d = dirs[i].normalize();
+      return { kit, dir: d, alt: RP + 11.5 + i * 0.9, quat: orient(d, new THREE.Vector3(1, 0, 0), i), phase: i * 2.1 };
+    });
+  }, []);
+  const refs = useRef<(THREE.Group | null)[]>([]);
+  useFrame((state, dt) => {
+    const t = state.clock.elapsedTime;
+    if (group.current) group.current.rotation.y -= dt * 0.018;
+    items.forEach((it, i) => {
+      const g = refs.current[i];
+      if (!g) return;
+      g.position.copy(it.dir).multiplyScalar(it.alt + Math.sin(t * 0.5 + it.phase) * 0.35);
+      g.quaternion.copy(it.quat);
+      g.rotateY(Math.sin(t * 0.2 + it.phase) * 0.3);
+      g.rotateZ(Math.sin(t * 0.7 + it.phase) * 0.04);
+    });
+  });
+  return (
+    <group ref={group}>
+      {items.map((it, i) => (
+        <group key={i} ref={(g) => void (refs.current[i] = g)} scale={1.15}>
+          <KitView kit={it.kit} outline={INK.normal} shadow={false} />
+        </group>
+      ))}
+    </group>
   );
 }

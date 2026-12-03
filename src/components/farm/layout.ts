@@ -136,6 +136,12 @@ function build() {
   const stumps = props(18, 2.6, () => 0.8 + r() * 0.5, 0.42, { sink: 0.05, tilt: 0.6 });
   const mushA = props(26, 2.2, () => 0.9 + r() * 0.8, 0.3, { sink: 0.02, tilt: 0.6 });
   const mushB = props(22, 2.2, () => 0.8 + r() * 0.7, 0.3, { sink: 0.02, tilt: 0.6 });
+  // Little scenes that make the planet feel lived in
+  const wheelbarrows = props(6, 2.8, () => 0.9 + r() * 0.2, 0.85, { sink: 0.03, tilt: 0.6 });
+  const picnics = props(4, 3.2, () => 0.95 + r() * 0.15, 1.0, { sink: 0.0, tilt: 1 });
+  const birdhouses = props(8, 2.6, () => 0.9 + r() * 0.25, 0.3, { sink: 0.08, tilt: 0 });
+  const pumpkinPatches = props(8, 2.6, () => 0.85 + r() * 0.35, 0.75, { sink: 0.04, tilt: 0.6 });
+  const cairns = props(7, 2.6, () => 0.8 + r() * 0.4, 0.38, { sink: 0.04, tilt: 0.5 });
 
   /* ----- Bushes and rocks fill the gaps ----- */
   const bushes: THREE.Matrix4[][] = [[], [], []];
@@ -199,7 +205,7 @@ function build() {
     pebbles.push(m4(groundedTransform(d, r() * 6.28, { r: s, sink: 0.02, tilt: 1 }), [s * 1.3, s * 0.7, s]));
   }
 
-  return { lanterns, lamps, cottages, trees, hay, logs, stumps, mushA, mushB, bushes, rocks, flowers, flowerPick, blades, bladePick, pebbles };
+  return { lanterns, lamps, cottages, trees, hay, logs, stumps, mushA, mushB, wheelbarrows, picnics, birdhouses, pumpkinPatches, cairns, bushes, rocks, flowers, flowerPick, blades, bladePick, pebbles };
 }
 
 let cached: ReturnType<typeof build> | null = null;

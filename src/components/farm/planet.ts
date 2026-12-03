@@ -228,7 +228,11 @@ export const PLACES = {
   leaderBench: { ...near(L.leadership, 0, 2.6, 1), pad: 1.0, foot: 0.8 },
   silo: { ...near(L.harvest, 0.02, 7.6), pad: 1.3, foot: 1.15 },
   signpost: { ...near(L.contact, 0.006, 2.4, 0, -0.5), pad: 0.5, foot: 0.4 },
-  sunflowers: { ...near(L.contact, 0.016, -5.2, 0, 0.3), pad: 1.6, foot: 1.5 },
+  sunflowers: { ...near(L.contact, 0.014, -6.6, 0, 0.3), pad: 1.6, foot: 1.5 },
+  // The end of the trail: string lights over the last steps, then a campfire and a telescope
+  trailLights: { u: 1, side: 0, along: 0.6, pad: 1.8, foot: 1.9 },
+  campfire: { u: 1, side: 0.4, along: 3.8, yaw: 0.3, pad: 1.7, foot: 1.6 },
+  telescope: { u: 1, side: -2.6, along: 2.4, yaw: -0.8, pad: 0.7, foot: 0.6 },
 } satisfies Record<string, Spot & { pad: number; foot: number }>;
 
 /** Open ground the animals roam: the sheep's pasture and the chickens' yard (kept free of trees and rocks). */

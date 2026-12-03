@@ -62,5 +62,5 @@ export const SHOTS: Shot[] = [
   { back: 7.6, up: 3.6, side: -3.3, ahead: 2.6, lookSide: 2.8, lookUp: 1.3 }, // drive-in on the right
   { back: 8.2, up: 4.6, side: 3.4, ahead: 2.6, lookSide: -2.8, lookUp: 0.8 }, // bandstand and lake on the left
   { back: 7.2, up: 3.4, side: -3, ahead: 2.2, lookSide: 2.4, lookUp: 1.1 }, // market stall on the right
-  { back: 9.5, up: 5.4, side: 2.6, ahead: 5, lookSide: -1.2, lookUp: 0.6 }, // contact: a view over the planet
+  { back: 9.5, up: 5.4, side: 1.2, ahead: 5, lookSide: 3.4, lookUp: 0.6 }, // contact: the campfire corner at the end of the trail, beside the card
 ];

@@ -6,7 +6,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { Kit, blob, lathe, mat, roundedBox, taperedTube } from "./geo";
+import { Kit, blob, lathe, mat, prism, pumpkin, roundedBox, taperedTube } from "./geo";
 import { INK, KitInstances, KitView, Instances, toon } from "./toon";
 import { Interactive } from "./Interactive";
 import { say } from "./fx";
@@ -116,11 +116,104 @@ function cottageKit(wall: string, roof: string) {
   return k;
 }
 
+
+/* ---------- Little scenes: wheelbarrows, picnics, birdhouses, pumpkins, cairns ---------- */
+
+function wheelbarrowKit() {
+  const k = new Kit();
+  // Tray full of flowers, tipped forward onto its wheel
+  const tray = new Kit();
+  tray.add(C.berry500, lathe([[0.34, 0], [0.42, 0.06], [0.5, 0.3], [0.48, 0.32], [0, 0.32]], 4).scale(1.25, 1, 0.85).rotateY(Math.PI / 4), mat([0, 0, 0]));
+  tray.add(C.soil500, new THREE.CylinderGeometry(0.42, 0.42, 0.04, 4).scale(1.25, 1, 0.85).rotateY(Math.PI / 4), mat([0, 0.29, 0]));
+  const r = rng(51);
+  for (let i = 0; i < 7; i++) {
+    const x = (r() - 0.5) * 0.7;
+    const z = (r() - 0.5) * 0.4;
+    tray.add(C.grass500, blob(0.13, { detail: 1, amp: 0.2, seed: i + 60 }), mat([x, 0.36, z], [0, 0, 0], [1.2, 0.7, 1]));
+    tray.add([C.sun500, C.paper, C.lilac500, C.berry300][i % 4], new THREE.CylinderGeometry(0.06, 0.045, 0.025, 5), mat([x + 0.03, 0.47, z]));
+  }
+  for (const { color, geometry } of tray.geometries()) k.add(color, geometry, mat([0.05, 0.38, 0], [0, 0, -0.12]));
+  // Wheel at the front, handles and legs at the back
+  k.add(C.ink, new THREE.TorusGeometry(0.17, 0.05, 8, 18), mat([0.68, 0.2, 0], [0, 0, 0]));
+  k.cyl(C.sun500, 0.07, 0.07, 0.1, [0.68, 0.2, 0], [Math.PI / 2, 0, 0], 10);
+  for (const z of [-0.24, 0.24]) {
+    k.cyl(C.wood, 0.03, 0.03, 1.35, [0.0, 0.42, z], [0, 0, Math.PI / 2 - 0.22], 6);
+    k.cyl(C.woodDark, 0.028, 0.028, 0.4, [-0.38, 0.2, z], [0, 0, 0.1], 6);
+  }
+  return k;
+}
+
+function picnicKit() {
+  const k = new Kit();
+  // Checked blanket: a base and a few stripes each way
+  k.add(C.berry300, roundedBox(1.5, 0.03, 1.15, 0.012));
+  for (let i = 0; i < 4; i++) k.box(C.paper, [0.13, 0.034, 1.15], [-0.55 + i * 0.37, 0, 0], undefined, 0);
+  for (let i = 0; i < 3; i++) k.box(C.paper, [1.5, 0.036, 0.13], [0, 0, -0.38 + i * 0.38], undefined, 0);
+  // Basket with a handle, apples, a teapot and two cups
+  k.add(C.woodLight, lathe([[0.16, 0], [0.2, 0.05], [0.21, 0.2], [0, 0.2]], 14).scale(1.35, 1, 1), mat([-0.35, 0.02, -0.2]));
+  k.add(C.wood, new THREE.TorusGeometry(0.18, 0.018, 6, 16, Math.PI), mat([-0.35, 0.2, -0.2], [0, 0, 0], [1.3, 1, 1]));
+  for (const [x, z] of [[0.15, 0.25], [0.28, 0.32], [0.22, 0.16]]) k.sphere(x > 0.25 ? C.berry500 : C.grass500, 0.06, [x, 0.07, z], 1, 10);
+  k.add(C.paper, lathe([[0.09, 0], [0.11, 0.06], [0.09, 0.13], [0.04, 0.15], [0, 0.17]], 12), mat([0.42, 0.02, -0.25]));
+  k.cyl(C.paper, 0.015, 0.02, 0.1, [0.53, 0.1, -0.25], [0, 0, -0.9], 5);
+  for (const [x, z] of [[0.2, -0.3], [0.55, 0.05]]) k.add(C.sky300, lathe([[0.04, 0], [0.05, 0.07], [0, 0.07]], 10), mat([x, 0.02, z]));
+  return k;
+}
+
+function birdhouseKit() {
+  const k = new Kit();
+  k.add(C.woodDark, taperedTube([new THREE.Vector3(0, -0.15, 0), new THREE.Vector3(0, 0.7, 0), new THREE.Vector3(0.02, 1.35, 0)], 0.05, 0.04, { flare: 0.5, radial: 6, segments: 6 }));
+  k.add(C.peach, roundedBox(0.3, 0.3, 0.28, 0.03), mat([0, 1.5, 0]));
+  k.add(C.roof, prism(0.32, 0.17, 0.34, 0.04), mat([0, 1.65, 0]));
+  k.cyl(C.ink, 0.055, 0.055, 0.02, [0, 1.52, 0.145], [Math.PI / 2, 0, 0], 12);
+  k.cyl(C.wood, 0.012, 0.012, 0.12, [0, 1.43, 0.19], [Math.PI / 2, 0, 0], 5);
+  // A little bird on the roof
+  k.add(C.sky500, blob(0.06, { detail: 1, amp: 0.05, seed: 4 }), mat([0.05, 1.86, 0.02], [0, 0, 0], [1.3, 1, 1]));
+  k.sphere(C.sky500, 0.04, [0.12, 1.9, 0.02], 1, 8);
+  k.cone(C.sun500, 0.015, 0.04, [0.165, 1.9, 0.02], [0, 0, -Math.PI / 2], 5);
+  k.cone(C.sky500, 0.03, 0.07, [-0.04, 1.88, 0.02], [0, 0, Math.PI / 2 + 0.4], 5);
+  return k;
+}
+
+function pumpkinPatchKit() {
+  const k = new Kit();
+  const r = rng(33);
+  const spots: [number, number, number][] = [
+    [0, 0, 0.3],
+    [0.42, 0.18, 0.2],
+    [-0.36, 0.22, 0.22],
+    [0.1, -0.38, 0.16],
+  ];
+  spots.forEach(([x, z, rad], i) => {
+    k.add(i === 1 ? C.sun500 : C.orange, pumpkin(rad), mat([x, rad * 0.7, z], [0, r() * 3, 0]));
+    k.cyl(C.grass700, 0.025, 0.035, 0.1, [x, rad * 1.4, z], [0.3, 0, 0.2], 6);
+  });
+  // Leaves and a curling vine
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.3;
+    k.add(i % 2 ? C.grass500 : C.grass700, blob(0.13, { detail: 1, amp: 0.25, seed: i + 70 }), mat([Math.cos(a) * 0.55, 0.05, Math.sin(a) * 0.5], [0, 0, 0], [1.4, 0.35, 1]));
+  }
+  k.add(C.grass700, new THREE.TorusGeometry(0.35, 0.015, 5, 24, Math.PI * 1.4), mat([0.05, 0.04, 0], [Math.PI / 2, 0, 0]));
+  return k;
+}
+
+function cairnKit() {
+  const k = new Kit();
+  const sizes = [0.32, 0.25, 0.19, 0.13];
+  let y = 0;
+  sizes.forEach((rad, i) => {
+    const h = rad * 0.55;
+    k.add(i % 2 ? C.stoneDark : C.stone, blob(rad, { detail: 1, amp: 0.25, seed: i + 90, flat: true }), mat([(i % 2 ? 1 : -1) * 0.03, y + h * 0.5, 0], [0, i, 0], [1, 0.55, 0.9]));
+    y += h * 0.95;
+  });
+  k.add(C.moss, blob(0.1, { detail: 1, amp: 0.3, seed: 3 }), mat([0.2, 0.05, 0.1], [0, 0, 0], [1.5, 0.5, 1]));
+  return k;
+}
+
 /* ---------- Scattered, instanced details ---------- */
 
 export function Scatter() {
   const data = useMemo(() => {
-    const { mushA, mushB, stumps, logs, hay, cottages, lanterns, lamps } = layout();
+    const { mushA, mushB, stumps, logs, hay, cottages, lanterns, lamps, wheelbarrows, picnics, birdhouses, pumpkinPatches, cairns } = layout();
     return {
       mushA,
       mushB,
@@ -130,6 +223,13 @@ export function Scatter() {
       cottages,
       lanterns,
       lamps,
+      scenes: [
+        { kit: wheelbarrowKit(), matrices: wheelbarrows },
+        { kit: picnicKit(), matrices: picnics },
+        { kit: birdhouseKit(), matrices: birdhouses },
+        { kit: pumpkinPatchKit(), matrices: pumpkinPatches },
+        { kit: cairnKit(), matrices: cairns },
+      ],
       kits: {
         mushA: mushroomKit(C.coral, C.paper, 1),
         mushB: mushroomKit(C.lilac500, C.paper, 2),
@@ -150,6 +250,9 @@ export function Scatter() {
       <KitInstances kit={data.kits.stump} matrices={data.stumps} outline={INK.thin} shadow={false} />
       <KitInstances kit={data.kits.log} matrices={data.logs} outline={INK.thin} shadow={false} />
       <KitInstances kit={data.kits.hay} matrices={data.hay} outline={INK.thin} />
+      {data.scenes.map((sc, i) => (
+        <KitInstances key={`scene${i}`} kit={sc.kit} matrices={sc.matrices} outline={INK.thin} shadow={i !== 4} />
+      ))}
       {data.kits.cottages.map((k, i) => (
         <KitInstances key={i} kit={k} matrices={data.cottages[i]} />
       ))}

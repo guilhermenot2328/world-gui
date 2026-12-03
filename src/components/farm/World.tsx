@@ -23,7 +23,8 @@ import {
 } from "./buildings";
 import { Critters } from "./critters";
 import { Beehives, LakeLife, Scatter, Well } from "./details";
-import { Clouds, Moon } from "./Sky";
+import { Balloons, Clouds, Moon } from "./Sky";
+import { Campfire, Telescope, TrailLights } from "./trailEnd";
 import { KitInstances } from "./toon";
 import { LANDMARKS, MEADOWS, PATH_WIDTH, PLACES, RP, heightAt, orient, spotDir, trail, trailFrame } from "./planet";
 
@@ -160,6 +161,17 @@ export function World() {
         <SunflowerPatch />
       </Place>
 
+      {/* The end of the trail: lights, a campfire and a telescope at dusk */}
+      <Place spot={P.trailLights}>
+        <TrailLights />
+      </Place>
+      <Place spot={P.campfire}>
+        <Campfire />
+      </Place>
+      <Place spot={P.telescope}>
+        <Telescope />
+      </Place>
+
       {/* Little details that make it lived in */}
       <Scatter />
       <Place spot={P.well}>
@@ -172,6 +184,7 @@ export function World() {
 
       <Critters pasture={homes.pasture} coop={homes.coop} />
       <Clouds />
+      <Balloons />
       <Moon />
     </group>
   );
