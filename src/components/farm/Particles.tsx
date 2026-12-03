@@ -135,8 +135,10 @@ export function Ambient() {
   const seeds = useMemo(() => Array.from({ length: COUNT }, () => ({ o: new THREE.Vector3(Math.random() - 0.5, Math.random(), Math.random() - 0.5), s: Math.random() * 10, k: 0.6 + Math.random() * 0.8 })), []);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const colorsSet = useRef(false);
-  const v = useMemo(() => ({ p: new THREE.Vector3() }), []);
+  const v = useMemo(() => ({ p: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), heading: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, 1)) }), []);
   const scare = useRef(0);
+  const phases = useMemo(() => [0, 0, 0, 0], []);
+  const flaps = useMemo(() => [0, 0, 0, 0], []);
   const fireflies = useRef<THREE.InstancedMesh>(null);
   const FLIES = 28;
   const flyGeo = useMemo(() => new THREE.SphereGeometry(0.035, 6, 4), []);
@@ -146,7 +148,7 @@ export function Ambient() {
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
     // Butterflies take off and keep their distance while Guilherme walks, then settle back
-    scare.current = THREE.MathUtils.damp(scare.current, Math.abs(journey.speed) > 0.3 ? 1 : 0, Math.abs(journey.speed) > 0.3 ? 3 : 0.6, dt);
+    scare.current = THREE.MathUtils.damp(scare.current, Math.abs(journey.speed) > 0.3 ? 1 : 0, Math.abs(journey.speed) > 0.3 ? 1.2 : 0.6, dt);
 
     // Fireflies wake up at dusk
     const ff = fireflies.current;
@@ -196,16 +198,26 @@ export function Ambient() {
     // Butterflies: figure-of-eight loops around spots near the trail
     flies.current?.children.forEach((b, i) => {
       const sc = scare.current;
-      const a = t * (0.7 + i * 0.13) * (1 + sc * 0.8) + i * 2;
+      // Advance each butterfly's own phase: changing speed then never makes it jump
+      phases[i] += dt * (0.7 + i * 0.13) * (1 + sc * 0.5);
+      const a = phases[i] + i * 2;
       const r = 2.5 + i * 0.6 + sc * 2.5;
       v.p.copy(journey.pos)
         .addScaledVector(journey.right, Math.sin(a) * r + (i % 2 ? 3 : -3) * (1 + sc * 0.8))
         .addScaledVector(journey.forward, Math.sin(a * 2) * 1.6 + 2 + i + sc * 2)
         .addScaledVector(journey.up, 0.8 + Math.sin(a * 3) * 0.3 + i * 0.15 + sc * (1.6 + i * 0.3));
-      b.position.copy(v.p);
+      // Fly toward that spot instead of snapping to it: they glide after Guilherme,
+      // face where they're going, and only jump when he is suddenly far away
+      const prev = v.prev.copy(b.position);
+      if (b.position.distanceToSquared(v.p) > 200 || b.position.lengthSq() < 1) b.position.copy(v.p);
+      else b.position.lerp(v.p, 1 - Math.exp(-2.5 * dt));
+      v.vel.subVectors(b.position, prev);
+      v.vel.addScaledVector(journey.up, -v.vel.dot(journey.up));
+      if (v.vel.lengthSq() > 1e-6) v.heading[i].lerp(v.vel.normalize(), 1 - Math.exp(-6 * dt)).normalize();
       b.up.copy(journey.up);
-      b.lookAt(v.p.clone().add(journey.forward));
-      const flap = Math.sin(t * (18 + scare.current * 10) + i) * 0.9;
+      b.lookAt(v.p.copy(b.position).add(v.heading[i]));
+      flaps[i] += dt * (18 + scare.current * 6);
+      const flap = Math.sin(flaps[i] + i) * 0.9;
       const wings = b.children[0];
       wings.children[0].rotation.y = flap;
       wings.children[1].rotation.y = -flap;

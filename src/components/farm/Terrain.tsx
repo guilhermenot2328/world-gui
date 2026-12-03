@@ -47,7 +47,9 @@ function useTerrain() {
     for (let i = 0; i < p.count; i++) {
       dir.fromBufferAttribute(p, i).normalize();
       const gr = groundAt(dir);
-      const r = RP + gr.h;
+      // Tuck the ground just under the trail, so it never pokes through the path
+      const under = 1 - THREE.MathUtils.smoothstep(gr.trail, PATH_WIDTH * 0.5, PATH_WIDTH * 0.85);
+      const r = RP + gr.h - 0.14 * under;
       p.setXYZ(i, dir.x * r, dir.y * r, dir.z * r);
 
       // Meadow colours: soft patches of two greens, darker in hollows
@@ -56,6 +58,8 @@ function useTerrain() {
       col.lerp(grassC, THREE.MathUtils.smoothstep(-patch, 0.35, 0.7) * 0.6);
       // Worn grass next to the trail
       col.lerp(tmp.set(C.paper2), (1 - THREE.MathUtils.smoothstep(gr.trail, PATH_WIDTH * 0.6, PATH_WIDTH * 1.6)) * 0.35);
+      // Bare earth right under the path (in case a sliver ever shows at its edge)
+      col.lerp(tmp.set(C.soil300), under);
       // Mountains: lilac slopes, snowy tops
       col.lerp(lilac, THREE.MathUtils.smoothstep(gr.h, 1.9, 2.6));
       col.lerp(snow, THREE.MathUtils.smoothstep(gr.h, 3.3, 3.6));
@@ -74,27 +78,35 @@ function useTerrain() {
 
 function useTrailRibbon() {
   return useMemo(() => {
+    // Several vertices across the path, each sitting on the ground, so the ribbon
+    // follows the terrain's curve instead of cutting straight from edge to edge
+    const ACROSS = 7;
     const n = trail.dirs.length;
-    const pos = new Float32Array(n * 2 * 3);
-    const colors = new Float32Array(n * 2 * 3);
+    const pos = new Float32Array(n * ACROSS * 3);
+    const colors = new Float32Array(n * ACROSS * 3);
     const idx: number[] = [];
     const fr = trailFrame(0);
     const a = new THREE.Vector3();
     const edge = new THREE.Color(C.soil300);
     const mid = new THREE.Color("#f2c88e");
+    const c = new THREE.Color();
     for (let i = 0; i < n; i++) {
       trailFrame(i / (n - 1), fr);
       // Width breathes a little so it reads as a trodden path, not a road
       const w = PATH_WIDTH * (0.5 + 0.08 * fbm(fr.dir, 9, 1));
-      for (let s = 0; s < 2; s++) {
-        a.copy(fr.dir).multiplyScalar(RP).addScaledVector(fr.right, s === 0 ? -w : w).normalize();
+      for (let s = 0; s < ACROSS; s++) {
+        const t = (s / (ACROSS - 1)) * 2 - 1;
+        a.copy(fr.dir).multiplyScalar(RP).addScaledVector(fr.right, t * w).normalize();
         a.multiplyScalar(RP + heightAt(a) + 0.05);
-        a.toArray(pos, (i * 2 + s) * 3);
-        (s === 0 ? edge : mid).clone().lerp(mid, 0.55).toArray(colors, (i * 2 + s) * 3);
+        a.toArray(pos, (i * ACROSS + s) * 3);
+        // Darker, worn edges; lighter in the middle where people walk
+        c.copy(mid).lerp(edge, Math.abs(t) ** 2 * 0.45).toArray(colors, (i * ACROSS + s) * 3);
       }
       if (i < n - 1) {
-        const k = i * 2;
-        idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+        for (let s = 0; s < ACROSS - 1; s++) {
+          const k = i * ACROSS + s;
+          idx.push(k, k + ACROSS, k + 1, k + 1, k + ACROSS, k + ACROSS + 1);
+        }
       }
     }
     const g = new THREE.BufferGeometry();

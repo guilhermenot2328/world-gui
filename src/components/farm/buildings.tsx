@@ -356,7 +356,8 @@ function barnKit() {
   body.translate(0, 0, -1.6);
   k.add(C.berry500, body);
   // Vertical boards
-  for (let x = -1.6; x <= 1.61; x += 0.4) k.box("#e0557a", [0.05, 2.0, 0.03], [x, 1.05, 1.66], undefined, 0);
+  // Vertical boards (none across the doorway)
+  for (let x = -1.6; x <= 1.61; x += 0.4) if (Math.abs(x) > 0.95) k.box("#e0557a", [0.05, 2.0, 0.03], [x, 1.05, 1.66], undefined, 0);
   // Roof: two slopes per side
   const roofPanel = (x0: number, y0: number, x1: number, y1: number) => {
     const len = Math.hypot(x1 - x0, y1 - y0) + 0.25;
@@ -379,9 +380,12 @@ function barnKit() {
   for (const x of [-1.8, 1.8]) k.box(C.paper, [0.12, 2.1, 0.12], [x, 1.05, 1.62], undefined, 0.03);
   // Big doors with the classic X, hayloft
   // Door frame and the dark, hay-filled inside (the doors themselves swing, see Barn)
-  k.box(C.paper, [1.9, 2.0, 0.08], [0, 1.0, 1.68], undefined, 0.03);
-  k.box(C.ink, [1.7, 1.8, 0.04], [0, 0.98, 1.7], undefined, 0);
-  for (let i = 0; i < 3; i++) k.add(C.sun300, blob(0.32, { detail: 1, amp: 0.2, seed: i }), mat([-0.45 + i * 0.45, 0.25, 1.45], [0, 0, 0], [1.2, 0.7, 0.8]));
+  // A frame of three bars around the opening (not a solid board), the dark inside
+  // set back behind it, and hay piled just inside the doorway
+  k.box(C.paper, [1.9, 0.12, 0.1], [0, 1.94, 1.69], undefined, 0.03);
+  for (const x of [-0.9, 0.9]) k.box(C.paper, [0.12, 1.9, 0.1], [x, 0.95, 1.69], undefined, 0.03);
+  k.box(C.ink, [1.7, 1.86, 0.02], [0, 0.95, 1.655], undefined, 0);
+  for (let i = 0; i < 3; i++) k.add(C.sun300, blob(0.26, { detail: 1, amp: 0.2, seed: i }), mat([-0.45 + i * 0.45, 0.14, 1.665], [0, 0, 0], [1.2, 0.6, 0.12]));
   k.box(C.paper, [0.95, 0.75, 0.08], [0, 2.7, 1.68], undefined, 0.03);
   k.box(C.sun300, [0.75, 0.55, 0.08], [0, 2.7, 1.7], undefined, 0.02);
   // Hay peeking out of the loft
@@ -456,10 +460,10 @@ export function Barn() {
     >
       <KitView kit={kit} />
       <group ref={left} position={[-0.85, 0.98, 1.74]}>
-        <KitView kit={doors[0]} outline={INK.thin} />
+        <KitView kit={doors[0]} outline={INK.thin} shadow={false} />
       </group>
       <group ref={right} position={[0.85, 0.98, 1.74]}>
-        <KitView kit={doors[1]} outline={INK.thin} />
+        <KitView kit={doors[1]} outline={INK.thin} shadow={false} />
       </group>
       <group position={[0, 3.7, 0]}>
         <M color={C.ink} outline={false} position={[0, 0.3, 0]}>
