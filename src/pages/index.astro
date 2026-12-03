@@ -91,13 +91,6 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
     <div class="bubbles" data-bubbles aria-live="polite"></div>
 
     <header class="topbar">
-      <a class="brand" href="#intro" aria-label={`${profile.name}, back to the planet`}>
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" fill="var(--grass-500)" stroke="var(--ink)" stroke-width="2"></circle>
-          <path d="M5 11c3-2 5 1 8-1s4-3 6-1" fill="none" stroke="var(--grass-300)" stroke-width="2" stroke-linecap="round"></path>
-        </svg>
-        <span>{profile.firstName}</span>
-      </a>
 
       <nav class="progress" aria-label="Tour">
         <ol>
@@ -126,7 +119,6 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
 
       <div class="top-actions">
         <a class="btn quick-btn" href="/quick">Quick view</a>
-        <a class="btn btn--primary say-hi" href="#contact">Get in touch</a>
       </div>
     </header>
 
@@ -536,34 +528,18 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
     gap: var(--space-4);
   }
 
-  .brand {
-    justify-self: start;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 0.45em 1em 0.45em 0.7em;
-    font-family: var(--font-display);
-    font-weight: 600;
-    text-decoration: none;
-    background: var(--paper);
-    border: var(--outline);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--pop-sm);
-  }
-
-  .brand svg {
-    flex: none;
-    width: 24px;
-    height: 24px;
+  /* The tour sits in the middle column, the quick view on the right */
+  .progress {
+    grid-column: 2;
   }
 
   .top-actions {
+    grid-column: 3;
     justify-self: end;
     display: flex;
     gap: var(--space-2);
   }
 
-  .say-hi,
   .quick-btn {
     white-space: nowrap;
   }
@@ -706,18 +682,18 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
       visibility 0s;
   }
 
-  /* Intro, over the planet */
+  /* Intro: bottom-left, so the planet stays in full view */
   .intro {
     position: absolute;
-    top: 11%;
-    left: 50%;
-    width: min(92vw, 52rem);
-    text-align: center;
-    translate: -50% 16px;
+    left: var(--gutter);
+    bottom: var(--space-6);
+    width: min(30rem, 31vw);
+    text-align: left;
+    translate: 0 16px;
   }
 
   .intro.is-active {
-    translate: -50% 0;
+    translate: 0 0;
   }
 
   .status {
@@ -731,7 +707,7 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
   }
 
   .intro h1 {
-    font-size: clamp(2.6rem, 1.3rem + 4.6vw, 5.2rem);
+    font-size: clamp(2.2rem, 0.9rem + 2.7vw, 3.8rem);
     font-weight: 600;
     line-height: 0.95;
     letter-spacing: -0.025em;
@@ -778,11 +754,10 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
 
   .hints {
     position: absolute;
-    left: 50%;
-    bottom: var(--space-5);
-    translate: -50% 0;
+    right: var(--gutter);
+    bottom: var(--space-6);
     display: grid;
-    justify-items: center;
+    justify-items: end;
     gap: var(--space-2);
   }
 
@@ -979,28 +954,27 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
   /* ---------- Small screens: cards become bottom sheets ---------- */
   @media (max-width: 760px) {
     .topbar {
-      grid-template-columns: auto 1fr auto;
+      grid-template-columns: 1fr auto;
       inset: var(--space-3) var(--space-3) auto;
       gap: var(--space-2);
     }
 
-    .brand span,
+    .progress {
+      grid-column: 1;
+      justify-self: start;
+    }
+
+    .top-actions {
+      grid-column: 2;
+    }
+
     .progress .label {
       display: none;
     }
 
-    .brand {
-      padding: 0.45em;
-    }
-
-    .say-hi {
+    .quick-btn {
       padding: 0.6em 0.8em;
       font-size: var(--text-xs);
-    }
-
-    /* No room in the bar on phones: the quick view is offered on the loader and the intro */
-    .quick-btn {
-      display: none;
     }
 
     .progress a {
@@ -1024,8 +998,18 @@ const placeholders = Array.from({ length: harvest.placeholderCount });
     }
 
     .intro {
-      top: auto;
+      left: var(--space-4);
+      right: var(--space-4);
       bottom: 7.4rem;
+      width: auto;
+    }
+
+    .hints {
+      right: auto;
+      left: 50%;
+      bottom: var(--space-5);
+      translate: -50% 0;
+      justify-items: center;
     }
 
     .intro h1 {

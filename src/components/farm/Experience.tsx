@@ -93,6 +93,8 @@ function CameraRig() {
       followLook: new THREE.Vector3(),
       dir: new THREE.Vector3(),
       tmp: new THREE.Vector3(),
+      side: new THREE.Vector3(),
+      tmp2: new THREE.Vector3(),
       look: new THREE.Vector3(),
       up: new THREE.Vector3(),
       worldUp: new THREE.Vector3(0, 1, 0),
@@ -161,7 +163,9 @@ function CameraRig() {
       .add(v.tmp.set(0, 0.55, 0))
       .normalize()
       .applyAxisAngle(v.worldUp, -0.55 + sway + px * 0.15 + d.yaw * 1.6);
-    const macroDist = (portrait ? 150 : 108) + (1 - c.entered) * 80;
+    // Near-square screens: step back a little so the planet leaves room for the intro text
+    const squarish = portrait ? 0 : 1 - THREE.MathUtils.clamp((size.width / size.height - 1.25) / 0.4, 0, 1);
+    const macroDist = (portrait ? 150 : 108 + 24 * squarish) + (1 - c.entered) * 80;
 
     // Follow: over Guilherme's shoulder, framed per station
     const shot = shotAt(journey.position, v.shot);
@@ -204,7 +208,18 @@ function CameraRig() {
     dist = Math.max(dist, RP + Math.max(0, heightAt(v.dir)) + 2.6);
     const targetPos = v.tmp.copy(v.dir).multiplyScalar(dist);
     if (cu) targetPos.copy(v.followPos);
-    v.look.set(0, portrait ? -5 : -2.5, 0).lerp(v.followLook, ed);
+    v.look.set(0, portrait ? -5 : -2.5, 0);
+    // From space, leave room for the intro text: on wide screens the planet sits a
+    // little to the right (text bottom-left); on phones it sits higher (text below).
+    // Offsets are in screen directions, since the camera looks down at the planet.
+    v.side.copy(v.dir).negate().cross(v.worldUp).normalize();
+    const wide = portrait ? 0 : THREE.MathUtils.clamp((size.width / size.height - 1) / 0.5, 0, 1);
+    if (wide > 0) v.look.addScaledVector(v.side, -(9 * wide + 4 * squarish));
+    if (portrait) {
+      const screenUp = v.tmp2.crossVectors(v.side, v.dir).normalize().negate();
+      v.look.addScaledVector(screenUp, -17);
+    }
+    v.look.lerp(v.followLook, ed);
     v.up.copy(v.worldUp).lerp(journey.up, ed).normalize();
 
     const k = journey.macro > 0.98 ? 2.2 : 4.5;
